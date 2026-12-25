@@ -434,23 +434,24 @@ async function createApp() {
       const missingTables: string[] = [];
 
       for (const table of expectedTables) {
-        const { error } = await supabase.from(table).select('id', { head: true, count: 'exact' }).limit(1);
-        if (error) missingTables.push(table);
+        const { error, status } = await supabase.from(table).select('id').limit(1);
+        if (error || status >= 400) missingTables.push(table);
       }
 
       let plansSeeded = false;
       if (!missingTables.includes('plans')) {
-        const { count } = await supabase.from('plans').select('id', { head: true, count: 'exact' });
-        plansSeeded = (count ?? 0) >= 3;
+        const { data: planRows } = await supabase.from('plans').select('id').limit(10);
+        plansSeeded = Array.isArray(planRows) && planRows.length >= 3;
       }
 
       let rolesSeeded = false;
       if (!missingTables.includes('roles')) {
-        const { count } = await supabase
+        const { data: roleRows } = await supabase
           .from('roles')
-          .select('id', { head: true, count: 'exact' })
-          .is('business_id', null);
-        rolesSeeded = (count ?? 0) >= 3;
+          .select('id')
+          .is('business_id', null)
+          .limit(10);
+        rolesSeeded = Array.isArray(roleRows) && roleRows.length >= 3;
       }
 
       let storageBucketReady = false;
@@ -2600,8 +2601,62 @@ async function createApp() {
   // 11. Vite Dev Middleware / Production Static Assets
   // ------------------------------------------------------------------
   if (process.env.NODE_ENV !== 'production') {
+    // Serve a WebSocket-free /@vite/client shim so disabled HMR never throws
+    // "WebSocket closed without opened." behind the preview proxy.
+    app.get('/@vite/client', (_req, res) => {
+      res.type('application/javascript; charset=utf-8').send(`
+const sheetsMap = new Map();
+export function updateStyle(id, content) {
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('type', 'text/css');
+    style.setAttribute('data-vite-dev-id', id);
+    style.textContent = content;
+    document.head.appendChild(style);
+    sheetsMap.set(id, style);
+  } else if (style.textContent !== content) {
+    style.textContent = content;
+  }
+}
+export function removeStyle(id) {
+  const style = sheetsMap.get(id);
+  if (style) {
+    style.remove();
+    sheetsMap.delete(id);
+  }
+}
+export function injectQuery(url, queryToInject) {
+  if (!url.startsWith('.') && !url.startsWith('/')) return url;
+  const idx = url.indexOf('?');
+  const path = idx === -1 ? url : url.slice(0, idx);
+  const query = idx === -1 ? '' : url.slice(idx + 1);
+  return path + '?' + queryToInject + (query ? '&' + query : '');
+}
+export function createHotContext() {
+  return {
+    data: {},
+    accept() {},
+    acceptExports() {},
+    dispose() {},
+    prune() {},
+    invalidate() {},
+    decline() {},
+    on() {},
+    off() {},
+    send() {},
+  };
+}
+export class ErrorOverlay extends HTMLElement {}
+`);
+    });
+
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: false,
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
