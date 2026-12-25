@@ -1,99 +1,80 @@
-import type { NextFunction, Request, Response } from 'express';
-import { ADMIN_EMAIL, getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.ts';
+import type { MiddlewareHandler } from 'hono';
 import type { Plan, PlanFeatures, Role, RolePermissions, WorkspaceUser } from '../../src/shared/types.ts';
+import { resolveEnv, type HonoAppEnv } from '../lib/env.ts';
+import { getSupabaseAdmin } from '../lib/supabaseAdmin.ts';
 
-export interface AuthedRequest extends Request {
-  authUser?: {
-    id: string;
-    email: string;
-    userMetadata: Record<string, unknown>;
-  };
-  workspace?: {
-    user: WorkspaceUser;
-    businessId: string;
-    role: Role;
-    plan: Plan;
-    isAdmin: boolean;
-  };
-}
-
-export async function requireAuthUser(
-  req: AuthedRequest,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  if (!isSupabaseConfigured) {
-    res.status(503).json({
-      error: 'External Supabase environment variables are not configured yet.',
-      code: 'SUPABASE_NOT_CONFIGURED',
-    });
-    return;
+export const requireAuthUser: MiddlewareHandler<HonoAppEnv> = async (c, next) => {
+  const env = resolveEnv(c.env);
+  if (!env.isSupabaseConfigured) {
+    return c.json(
+      {
+        error: 'External Supabase environment variables are not configured yet.',
+        code: 'SUPABASE_NOT_CONFIGURED',
+      },
+      503
+    );
   }
 
-  const header = req.headers.authorization || '';
+  const header = c.req.header('authorization') || '';
   if (!header.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
+    return c.json({ error: 'Authentication required.' }, 401);
   }
 
   const token = header.slice('Bearer '.length).trim();
   if (!token) {
-    res.status(401).json({ error: 'Authentication token missing.' });
-    return;
+    return c.json({ error: 'Authentication token missing.' }, 401);
   }
 
   try {
-    const supabase = getSupabaseAdmin();
+    const supabase = getSupabaseAdmin(c.env);
     const { data, error } = await supabase.auth.getUser(token);
     if (error || !data.user) {
-      res.status(401).json({ error: 'Invalid or expired session token.' });
-      return;
+      return c.json({ error: 'Invalid or expired session token.' }, 401);
     }
-    req.authUser = {
+    c.set('authUser', {
       id: data.user.id,
       email: (data.user.email || '').toLowerCase(),
       userMetadata: (data.user.user_metadata || {}) as Record<string, unknown>,
-    };
-    next();
+    });
+    await next();
   } catch {
-    res.status(401).json({ error: 'Failed to verify authentication token.' });
+    return c.json({ error: 'Failed to verify authentication token.' }, 401);
   }
-}
+};
 
-export async function requireWorkspace(
-  req: AuthedRequest,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  if (!req.authUser) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
+export const requireWorkspace: MiddlewareHandler<HonoAppEnv> = async (c, next) => {
+  const authUser = c.get('authUser');
+  if (!authUser) {
+    return c.json({ error: 'Authentication required.' }, 401);
   }
 
   try {
-    const supabase = getSupabaseAdmin();
+    const env = resolveEnv(c.env);
+    const supabase = getSupabaseAdmin(c.env);
     const { data: profile, error: profileErr } = await supabase
       .from('users')
-      .select('id, business_id, role_id, full_name, email, phone, status, is_platform_admin, created_at')
-      .eq('id', req.authUser.id)
+      .select(
+        'id, business_id, role_id, full_name, email, phone, status, is_platform_admin, created_at'
+      )
+      .eq('id', authUser.id)
       .maybeSingle();
 
     if (profileErr) {
-      res.status(500).json({ error: 'Failed to load workspace profile.' });
-      return;
+      return c.json({ error: 'Failed to load workspace profile.' }, 500);
     }
 
     if (!profile) {
-      res.status(403).json({
-        error: 'Complete workspace setup before accessing this resource.',
-        code: 'NEEDS_ONBOARDING',
-      });
-      return;
+      return c.json(
+        {
+          error: 'Complete workspace setup before accessing this resource.',
+          code: 'NEEDS_ONBOARDING',
+        },
+        403
+      );
     }
 
     if (profile.status !== 'active') {
-      res.status(403).json({ error: 'Your workspace account is currently disabled.' });
-      return;
+      return c.json({ error: 'Your workspace account is currently disabled.' }, 403);
     }
 
     const [{ data: role }, { data: business }] = await Promise.all([
@@ -102,8 +83,7 @@ export async function requireWorkspace(
     ]);
 
     if (!role || !business) {
-      res.status(403).json({ error: 'Workspace configuration is incomplete.' });
-      return;
+      return c.json({ error: 'Workspace configuration is incomplete.' }, 403);
     }
 
     let plan: Plan | null = null;
@@ -126,46 +106,53 @@ export async function requireWorkspace(
 
     const isAdmin =
       Boolean(profile.is_platform_admin) ||
-      (ADMIN_EMAIL.length > 0 && req.authUser.email === ADMIN_EMAIL);
+      (env.adminEmail.length > 0 && authUser.email === env.adminEmail);
 
-    req.workspace = {
+    c.set('workspace', {
       user: profile as WorkspaceUser,
       businessId: profile.business_id,
       role: role as Role,
       plan,
       isAdmin,
-    };
+    });
 
-    next();
+    await next();
   } catch {
-    res.status(500).json({ error: 'Unable to verify workspace membership.' });
+    return c.json({ error: 'Unable to verify workspace membership.' }, 500);
   }
-}
+};
 
-export function requirePermission(permission: keyof RolePermissions) {
-  return (req: AuthedRequest, res: Response, next: NextFunction): void => {
-    const perms = req.workspace?.role?.permissions;
+export function requirePermission(permission: keyof RolePermissions): MiddlewareHandler<HonoAppEnv> {
+  return async (c, next) => {
+    const perms = c.get('workspace')?.role?.permissions;
     if (!perms || perms[permission] !== true) {
-      res.status(403).json({
-        error: 'You do not have permission to perform this action.',
-        code: 'FORBIDDEN_PERMISSION',
-      });
-      return;
+      return c.json(
+        {
+          error: 'You do not have permission to perform this action.',
+          code: 'FORBIDDEN_PERMISSION',
+        },
+        403
+      );
     }
-    next();
+    await next();
   };
 }
 
-export function requirePlanFeature(feature: keyof PlanFeatures, requiredPlanName: string) {
-  return (req: AuthedRequest, res: Response, next: NextFunction): void => {
-    const features = req.workspace?.plan?.features;
+export function requirePlanFeature(
+  feature: keyof PlanFeatures,
+  requiredPlanName: string
+): MiddlewareHandler<HonoAppEnv> {
+  return async (c, next) => {
+    const features = c.get('workspace')?.plan?.features;
     if (!features || features[feature] !== true) {
-      res.status(403).json({
-        error: `This feature requires the ${requiredPlanName} plan or higher.`,
-        code: 'PLAN_UPGRADE_REQUIRED',
-      });
-      return;
+      return c.json(
+        {
+          error: `This feature requires the ${requiredPlanName} plan or higher.`,
+          code: 'PLAN_UPGRADE_REQUIRED',
+        },
+        403
+      );
     }
-    next();
+    await next();
   };
 }

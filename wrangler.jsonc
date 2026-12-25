@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ordo",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-08-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  }
+  // Do NOT put secrets or credentials in this file.
+  // Add runtime variables/secrets in Cloudflare Dashboard -> Workers -> ordo -> Settings -> Variables and Secrets:
+  //   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
+  //   ADMIN_EMAIL, RESEND_API_KEY, EMAIL_FROM,
+  //   RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
+  // Add frontend build-time variables in Cloudflare Dashboard -> Settings -> Builds -> Build variables:
+  //   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
+}

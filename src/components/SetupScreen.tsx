@@ -103,7 +103,7 @@ export function SetupScreen({
     fetch('/api/setup/schema-sql')
       .then((r) => r.text())
       .then(setSchemaSql)
-      .catch(() => setSchemaSql('-- Unable to load supabase/schema.sql'));
+      .catch(() => setSchemaSql('Unable to load setup instructions. Run supabase/schema.sql in Supabase SQL Editor.'));
     if (serverConfigured) {
       fetch('/api/setup/verify')
         .then((r) => r.json())
@@ -334,14 +334,14 @@ export function SetupScreen({
               </div>
               <button type="button" onClick={copySql} className={secondaryButtonClass}>
                 {copiedSql ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                <span>{copiedSql ? 'Copied' : 'Copy SQL'}</span>
+                <span>{copiedSql ? 'Copied' : 'Copy instructions'}</span>
               </button>
             </div>
             <p className="mt-1.5 text-xs text-[#52607A] dark:text-[#9AA7BE]">
-              Paste into Supabase Dashboard → <strong>SQL Editor</strong> → <strong>New query</strong> → <strong>Run</strong>. Creates all 12 tables, tenant RLS policies, plan catalog, system roles, and private <code className="font-mono">ordo-documents</code> bucket with zero demo business records.
+              Run the full contents of <code className="font-mono">supabase/schema.sql</code> from the repository in Supabase Dashboard → <strong>SQL Editor</strong> → <strong>New query</strong> → <strong>Run</strong>. This creates all 12 tables, tenant RLS policies, plan catalog, system roles, and private <code className="font-mono">ordo-documents</code> bucket with zero demo business records.
             </p>
-            <pre className="mt-4 h-80 flex-1 overflow-auto rounded-md border border-[#DDD9CE] dark:border-[#27344E] bg-[#FAF9F5] dark:bg-[#0E1524] p-3 font-mono text-[11px] leading-relaxed text-[#14213D] dark:text-[#C9D4E6]">
-              {schemaSql || 'Loading migration SQL...'}
+            <pre className="mt-4 h-80 flex-1 overflow-auto rounded-md border border-[#DDD9CE] dark:border-[#27344E] bg-[#FAF9F5] dark:bg-[#0E1524] p-3 font-mono text-[11px] leading-relaxed text-[#14213D] dark:text-[#C9D4E6] whitespace-pre-wrap">
+              {schemaSql || 'Loading setup instructions...'}
             </pre>
 
             <div className="mt-4 flex items-start gap-2 text-xs text-[#52607A] dark:text-[#9AA7BE]">
@@ -365,7 +365,7 @@ export function SetupScreen({
             </div>
             <div className="flex items-start gap-2">
               <CheckCircle2 className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${verifyResult?.connected ? 'text-[#1E6F4E] dark:text-[#4FB286]' : 'text-[#7D899E]'}`} />
-              <span>Run the copied SQL once in Supabase SQL Editor and click Verify.</span>
+              <span>Run <code className="font-mono">supabase/schema.sql</code> once in Supabase SQL Editor and click Verify.</span>
             </div>
             <div className="flex items-start gap-2">
               <CheckCircle2 className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${status?.razorpayConfigured ? 'text-[#1E6F4E] dark:text-[#4FB286]' : 'text-[#7D899E]'}`} />
