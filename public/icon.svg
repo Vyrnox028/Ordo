@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#14213D"/>
+  <!-- Stylized folder tab + ledger sheet emblem -->
+  <path d="M116 146C116 130.536 128.536 118 144 118H222L252 152H368C383.464 152 396 164.536 396 180V366C396 381.464 383.464 394 368 394H144C128.536 394 116 381.464 116 366V146Z" fill="#FAF9F5"/>
+  <rect x="160" y="216" width="192" height="18" rx="4" fill="#14213D" opacity="0.88"/>
+  <rect x="160" y="264" width="132" height="16" rx="4" fill="#2F6652"/>
+  <rect x="160" y="310" width="160" height="16" rx="4" fill="#14213D" opacity="0.32"/>
+  <circle cx="332" cy="272" r="20" fill="#2F6652"/>
+</svg>

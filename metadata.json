@@ -1,0 +1,6 @@
+{
+  "name": "Ordo — Business Management Platform",
+  "description": "One Workspace. Complete Control. Manage CRM, tasks, team permissions, GST-ready INR invoicing, Razorpay billing, analytics, and exports in one multi-tenant office workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
