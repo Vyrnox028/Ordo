@@ -31,6 +31,7 @@ export default function App() {
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
   );
   const [serverSupabaseOk, setServerSupabaseOk] = useState<boolean | null>(null);
+  const [schemaReady, setSchemaReady] = useState<boolean | null>(null);
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
 
@@ -65,8 +66,24 @@ export default function App() {
   useEffect(() => {
     fetch('/api/config-status')
       .then((r) => r.json())
-      .then((d) => setServerSupabaseOk(Boolean(d.supabaseConfigured)))
-      .catch(() => setServerSupabaseOk(false));
+      .then(async (d) => {
+        const configured = Boolean(d.supabaseConfigured);
+        setServerSupabaseOk(configured);
+        if (!configured) {
+          setSchemaReady(false);
+          return;
+        }
+        try {
+          const v = await fetch('/api/setup/verify').then((r) => r.json());
+          setSchemaReady(Boolean(v.connected && v.plansSeeded && v.rolesSeeded));
+        } catch {
+          setSchemaReady(false);
+        }
+      })
+      .catch(() => {
+        setServerSupabaseOk(false);
+        setSchemaReady(false);
+      });
   }, []);
 
   const loadWorkspace = useCallback(async () => {
@@ -120,7 +137,7 @@ export default function App() {
     setActiveTab('dashboard');
   };
 
-  if (serverSupabaseOk === null || !authReady) {
+  if (serverSupabaseOk === null || schemaReady === null || !authReady) {
     return (
       <div className="min-h-screen bg-[#FAF9F5] dark:bg-[#0E1524] flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
@@ -133,7 +150,7 @@ export default function App() {
     );
   }
 
-  if (!serverSupabaseOk || !isSupabaseClientConfigured) {
+  if (!serverSupabaseOk || !isSupabaseClientConfigured || !schemaReady) {
     return (
       <>
         <SetupScreen

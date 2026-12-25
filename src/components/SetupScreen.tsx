@@ -28,6 +28,13 @@ interface VerifyResponse {
   plansSeeded: boolean;
   rolesSeeded: boolean;
   storageBucketReady: boolean;
+  diagnostics?: {
+    urlHasExtraPath?: boolean;
+    urlsMatch?: boolean;
+    anonKeysMatch?: boolean;
+    serviceKeyMatchesAnon?: boolean;
+    storageError?: string | null;
+  };
 }
 
 const SUPABASE_KEYS = [
@@ -97,7 +104,13 @@ export function SetupScreen({
       .then((r) => r.text())
       .then(setSchemaSql)
       .catch(() => setSchemaSql('-- Unable to load supabase/schema.sql'));
-  }, []);
+    if (serverConfigured) {
+      fetch('/api/setup/verify')
+        .then((r) => r.json())
+        .then((d: VerifyResponse) => setVerifyResult(d))
+        .catch(() => {});
+    }
+  }, [serverConfigured]);
 
   const copySql = async () => {
     if (!schemaSql) return;
@@ -202,7 +215,25 @@ export function SetupScreen({
               <span>System roles: {verifyResult.rolesSeeded ? 'Ready' : 'Not seeded'}</span>
               <span>Storage bucket: {verifyResult.storageBucketReady ? 'Ready' : 'Missing ordo-documents'}</span>
             </div>
+            {verifyResult.diagnostics &&
+              (verifyResult.diagnostics.anonKeysMatch === false ||
+                verifyResult.diagnostics.urlsMatch === false ||
+                verifyResult.diagnostics.serviceKeyMatchesAnon === true) && (
+                <div className="mt-2 space-y-1 border-t border-current/20 pt-2 text-xs">
+                  {verifyResult.diagnostics.urlsMatch === false && (
+                    <p>• <strong>SUPABASE_URL</strong> and <strong>VITE_SUPABASE_URL</strong> do not match.</p>
+                  )}
+                  {verifyResult.diagnostics.anonKeysMatch === false && (
+                    <p>• <strong>SUPABASE_ANON_KEY</strong> and <strong>VITE_SUPABASE_ANON_KEY</strong> do not match — set both to the exact same publishable/anon key.</p>
+                  )}
+                  {verifyResult.diagnostics.serviceKeyMatchesAnon === true && (
+                    <p>• <strong>SUPABASE_SERVICE_ROLE_KEY</strong> matches your anon key — replace it with your secret/service_role key.</p>
+                  )}
+                </div>
+              )}
             {verifyResult.connected &&
+              verifyResult.plansSeeded &&
+              verifyResult.rolesSeeded &&
               serverConfigured &&
               clientConfigured && (
                 <button

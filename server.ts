@@ -432,10 +432,21 @@ async function createApp() {
     try {
       const supabase = getSupabaseAdmin();
       const missingTables: string[] = [];
+      let firstTableError: { table: string; code?: string; message?: string; status?: number } | null = null;
 
       for (const table of expectedTables) {
         const { error, status } = await supabase.from(table).select('id').limit(1);
-        if (error || status >= 400) missingTables.push(table);
+        if (error || status >= 400) {
+          missingTables.push(table);
+          if (!firstTableError) {
+            firstTableError = {
+              table,
+              code: error?.code,
+              message: error?.message,
+              status,
+            };
+          }
+        }
       }
 
       let plansSeeded = false;
@@ -455,9 +466,24 @@ async function createApp() {
       }
 
       let storageBucketReady = false;
-      const { data: buckets } = await supabase.storage.listBuckets();
-      if (Array.isArray(buckets)) {
+      let storageError: string | null = null;
+      const { data: buckets, error: bErr } = await supabase.storage.listBuckets();
+      if (bErr) {
+        storageError = bErr.message;
+      } else if (Array.isArray(buckets)) {
         storageBucketReady = buckets.some((b) => b.id === STORAGE_BUCKET || b.name === STORAGE_BUCKET);
+      }
+
+      const rawUrl = process.env.SUPABASE_URL || '';
+      const rawAnon = process.env.SUPABASE_ANON_KEY || '';
+      const rawSrk = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+
+      let urlHasExtraPath = false;
+      try {
+        const u = new URL(rawUrl);
+        urlHasExtraPath = u.pathname !== '/' && u.pathname !== '';
+      } catch {
+        urlHasExtraPath = false;
       }
 
       res.json({
@@ -465,11 +491,20 @@ async function createApp() {
         reason:
           missingTables.length === 0
             ? 'Connected to Supabase.'
+            : firstTableError?.message
+            ? `Database check failed on "${firstTableError.table}" (${firstTableError.code || firstTableError.status}): ${firstTableError.message}`
             : 'Some database tables are missing. Run the SQL migration in Supabase SQL Editor.',
         missingTables,
         plansSeeded,
         rolesSeeded,
         storageBucketReady,
+        diagnostics: {
+          urlHasExtraPath,
+          urlsMatch: rawUrl === (process.env.VITE_SUPABASE_URL || ''),
+          anonKeysMatch: rawAnon === (process.env.VITE_SUPABASE_ANON_KEY || ''),
+          serviceKeyMatchesAnon: rawSrk === rawAnon,
+          storageError,
+        },
       });
     } catch {
       res.json({
