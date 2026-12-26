@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Download, Plus, Search, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Download, Plus, Search, Trash2, Users } from 'lucide-react';
 import {
   CONTACT_STAGES,
   STAGE_LABELS,
@@ -16,13 +16,20 @@ import { formatDateTime, formatINR, formatLimit } from '../lib/format.ts';
 import {
   Drawer,
   EmptyState,
+  ErrorState,
+  FolderTabs,
   LoadingRows,
   Modal,
+  PageHeader,
   StatusText,
+  dangerButtonClass,
   inputClass,
   labelClass,
   primaryButtonClass,
   secondaryButtonClass,
+  tableHeadClass,
+  tableRowClass,
+  tableWrapClass,
 } from './ui.tsx';
 
 export function CRMView({
@@ -37,6 +44,7 @@ export function CRMView({
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [members, setMembers] = useState<WorkspaceUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'pipeline'>('list');
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('all');
@@ -68,8 +76,9 @@ export function CRMView({
   const canWrite = Boolean(workspace.role?.permissions.crm_write);
   const canExport = Boolean(workspace.role?.permissions.exports_download);
 
-  const loadContacts = async () => {
+  const loadContacts = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const qs = new URLSearchParams();
       if (search.trim()) qs.set('search', search.trim());
@@ -78,11 +87,13 @@ export function CRMView({
       const data = await apiFetch<{ contacts: Contact[] }>(`/api/contacts?${qs.toString()}`);
       setContacts(data.contacts);
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to load contacts.', 'error');
+      const msg = err instanceof Error ? err.message : 'Unable to load contacts.';
+      setError(msg);
+      onToast(msg, 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [onToast, search, stageFilter, typeFilter]);
 
   useEffect(() => {
     loadContacts();
@@ -198,7 +209,7 @@ export function CRMView({
       }
       onToast(`Moved to ${STAGE_LABELS[stage]}.`, 'success');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Failed to update stage.', 'error');
+      onToast(err instanceof Error ? err.message : 'Could not update stage.', 'error');
     }
   };
 
@@ -210,7 +221,7 @@ export function CRMView({
       await loadContacts();
       onWorkspaceChanged();
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Failed to delete contact.', 'error');
+      onToast(err instanceof Error ? err.message : 'Could not remove contact.', 'error');
     }
   };
 
@@ -227,9 +238,9 @@ export function CRMView({
       );
       setInteractions((prev) => [res.interaction, ...prev]);
       setNewSummary('');
-      onToast('Interaction logged.', 'success');
+      onToast('Follow-up note saved.', 'success');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Failed to save interaction.', 'error');
+      onToast(err instanceof Error ? err.message : 'Could not save note.', 'error');
     }
   };
 
@@ -238,7 +249,7 @@ export function CRMView({
       await apiDownload(`/api/exports/contacts?format=${format}`, `ordo-contacts.${format}`);
       onToast(`Downloaded contacts as ${format.toUpperCase()}.`, 'success');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Export failed.', 'error');
+      onToast(err instanceof Error ? err.message : 'Download failed.', 'error');
     }
   };
 
@@ -246,123 +257,128 @@ export function CRMView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-[#DDD9CE] dark:border-[#27344E] pb-5">
-        <div>
-          <p className="text-xs text-[#52607A] dark:text-[#9AA7BE]">
-            {workspace.usage.contactsCount} / {formatLimit(workspace.plan?.max_contacts ?? null)} contacts used on {workspace.plan?.name}
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#14213D] dark:text-[#E8EDF5]">
-            CRM &amp; pipeline
-          </h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canExport && (
-            <>
-              <button type="button" onClick={() => handleExport('csv')} className={secondaryButtonClass}>
-                <Download className="h-3.5 w-3.5" />
-                <span>CSV</span>
+      <PageHeader
+        meta={
+          <>
+            <span className="tabular-nums">
+              {workspace.usage.contactsCount} / {formatLimit(workspace.plan?.max_contacts ?? null)}
+            </span>{' '}
+            contacts used on the {workspace.plan?.name} plan
+          </>
+        }
+        title="Customers & leads"
+        subtitle="Keep contact details, deal sizes, follow-up notes, and stages in one ledger."
+        actions={
+          <>
+            {canExport && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleExport('csv')}
+                  className={secondaryButtonClass}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExport('xlsx')}
+                  className={secondaryButtonClass}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Excel</span>
+                </button>
+              </>
+            )}
+            {canWrite && (
+              <button
+                type="button"
+                onClick={() => openCreate('lead')}
+                className={primaryButtonClass}
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add contact</span>
               </button>
-              <button type="button" onClick={() => handleExport('xlsx')} className={secondaryButtonClass}>
-                <Download className="h-3.5 w-3.5" />
-                <span>Excel</span>
-              </button>
-            </>
-          )}
-          {canWrite && (
-            <button type="button" onClick={() => openCreate('lead')} className={primaryButtonClass}>
-              <Plus className="h-4 w-4" />
-              <span>Add contact</span>
+            )}
+          </>
+        }
+      />
+
+      <FolderTabs
+        tabs={[
+          { id: 'list', label: 'Contact list', count: contacts.length },
+          { id: 'pipeline', label: 'Sales board', count: contacts.length },
+        ]}
+        value={viewMode}
+        onChange={setViewMode}
+        rightSlot={
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadContacts();
+            }}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <div className="relative w-full sm:w-52">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#778399] dark:text-[#6D7C97]" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search contacts..."
+                className={`${inputClass} py-1.5 pl-8 text-xs`}
+              />
+            </div>
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className={`${inputClass} w-auto py-1.5 text-xs`}
+            >
+              <option value="all">All types</option>
+              <option value="lead">Leads</option>
+              <option value="customer">Customers</option>
+            </select>
+            <select
+              value={stageFilter}
+              onChange={(e) => setStageFilter(e.target.value)}
+              className={`${inputClass} w-auto py-1.5 text-xs`}
+            >
+              <option value="all">All stages</option>
+              {CONTACT_STAGES.map((st) => (
+                <option key={st} value={st}>
+                  {STAGE_LABELS[st]}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className={`${secondaryButtonClass} py-1.5 text-xs`}>
+              Search
             </button>
-          )}
-        </div>
-      </div>
-
-      {/* Filters & view switcher */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            loadContacts();
-          }}
-          className="flex flex-1 flex-wrap items-center gap-2"
-        >
-          <div className="relative min-w-[220px] flex-1 max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#7D899E]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, company, email..."
-              className={`${inputClass} pl-9`}
-            />
-          </div>
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className={`${inputClass} w-auto`}
-          >
-            <option value="all">All types</option>
-            <option value="lead">Leads</option>
-            <option value="customer">Customers</option>
-          </select>
-          <select
-            value={stageFilter}
-            onChange={(e) => setStageFilter(e.target.value)}
-            className={`${inputClass} w-auto`}
-          >
-            <option value="all">All stages</option>
-            {CONTACT_STAGES.map((st) => (
-              <option key={st} value={st}>
-                {STAGE_LABELS[st]}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={secondaryButtonClass}>
-            Search
-          </button>
-        </form>
-
-        <div className="inline-flex rounded-md border border-[#DDD9CE] dark:border-[#27344E] bg-[#FAF9F5] dark:bg-[#0E1524] p-0.5 self-start">
-          <button
-            type="button"
-            onClick={() => setViewMode('list')}
-            className={`rounded px-3 py-1.5 text-xs font-medium ${
-              viewMode === 'list'
-                ? 'bg-white dark:bg-[#151F33] text-[#14213D] dark:text-[#E8EDF5] border border-[#DDD9CE] dark:border-[#27344E]'
-                : 'text-[#52607A] dark:text-[#9AA7BE]'
-            }`}
-          >
-            List
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('pipeline')}
-            className={`rounded px-3 py-1.5 text-xs font-medium ${
-              viewMode === 'pipeline'
-                ? 'bg-white dark:bg-[#151F33] text-[#14213D] dark:text-[#E8EDF5] border border-[#DDD9CE] dark:border-[#27344E]'
-                : 'text-[#52607A] dark:text-[#9AA7BE]'
-            }`}
-          >
-            Pipeline
-          </button>
-        </div>
-      </div>
+          </form>
+        }
+      />
 
       {loading ? (
         <LoadingRows rows={5} />
+      ) : error ? (
+        <ErrorState
+          title="Could not load your contacts"
+          message={error}
+          onRetry={loadContacts}
+        />
       ) : contacts.length === 0 ? (
         <EmptyState
+          icon={<Users className="h-5 w-5" />}
           title="No leads or customers yet"
-          description="Add your first real lead or customer to track pipeline stages, deal values, notes, and interaction history."
+          description="Add your first real lead or customer to track deal values, follow-up notes, and progress toward closing."
           actionLabel={canWrite ? 'Add lead' : undefined}
           onAction={canWrite ? () => openCreate('lead') : undefined}
           secondaryLabel={canWrite ? 'Add customer' : undefined}
           onSecondary={canWrite ? () => openCreate('customer', 'won') : undefined}
         />
       ) : viewMode === 'list' ? (
-        <div className="overflow-x-auto rounded-md border border-[#DDD9CE] dark:border-[#27344E]">
+        <div className={tableWrapClass}>
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-[#DDD9CE] dark:border-[#27344E] bg-[#F3F1EC]/70 dark:bg-[#1B2740]/60 text-xs font-medium text-[#52607A] dark:text-[#9AA7BE]">
+            <thead className={tableHeadClass}>
               <tr>
                 <th className="px-4 py-2.5">Contact</th>
                 <th className="px-4 py-2.5">Type</th>
@@ -372,27 +388,25 @@ export function CRMView({
                 <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DDD9CE] dark:divide-[#27344E]">
+            <tbody>
               {contacts.map((c) => (
-                <tr
-                  key={c.id}
-                  className="hover:bg-[#FAF9F5] dark:hover:bg-[#1B2740]/40 transition-colors"
-                >
+                <tr key={c.id} className={tableRowClass}>
                   <td className="px-4 py-3">
                     <button
                       type="button"
                       onClick={() => openDetail(c)}
                       className="text-left group"
                     >
-                      <p className="font-medium text-[#14213D] dark:text-[#E8EDF5] group-hover:text-[#2F6652] dark:group-hover:text-[#4F9B7F]">
+                      <p className="font-medium text-[#14213D] dark:text-[#E9EEF6] group-hover:text-[#2C6550] dark:group-hover:text-[#56A789]">
                         {c.name}
                       </p>
-                      <p className="text-xs text-[#52607A] dark:text-[#9AA7BE]">
-                        {[c.company, c.email, c.phone].filter(Boolean).join(' · ') || 'No contact info'}
+                      <p className="text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                        {[c.company, c.email, c.phone].filter(Boolean).join(' · ') ||
+                          'No contact details'}
                       </p>
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-xs capitalize text-[#52607A] dark:text-[#9AA7BE]">
+                  <td className="px-4 py-3 text-xs capitalize text-[#4F5E78] dark:text-[#9AA8C0]">
                     {c.type}
                   </td>
                   <td className="px-4 py-3">
@@ -400,7 +414,7 @@ export function CRMView({
                       <select
                         value={c.stage}
                         onChange={(e) => handleStageChange(c, e.target.value as ContactStage)}
-                        className="rounded border border-[#DDD9CE] dark:border-[#27344E] bg-white dark:bg-[#0E1524] px-2 py-1 text-xs text-[#14213D] dark:text-[#E8EDF5]"
+                        className="rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#0D1422] px-2 py-1 text-xs text-[#14213D] dark:text-[#E9EEF6] focus:border-[#2C6550] focus:outline-none"
                       >
                         {CONTACT_STAGES.map((st) => (
                           <option key={st} value={st}>
@@ -412,25 +426,25 @@ export function CRMView({
                       <StatusText status={c.stage} />
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[#14213D] dark:text-[#E8EDF5]">
+                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
                     {formatINR(Number(c.deal_value || 0), false)}
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#52607A] dark:text-[#9AA7BE]">
+                  <td className="px-4 py-3 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
                     {c.owner_id ? memberMap.get(c.owner_id) || 'Team member' : 'Unassigned'}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => openDetail(c)}
-                      className="text-xs font-medium text-[#2F6652] dark:text-[#4F9B7F] hover:underline mr-3"
+                      className="text-xs font-medium text-[#2C6550] dark:text-[#56A789] hover:underline mr-3"
                     >
-                      History
+                      Notes
                     </button>
                     {canWrite && (
                       <button
                         type="button"
                         onClick={() => openEdit(c)}
-                        className="text-xs font-medium text-[#52607A] dark:text-[#9AA7BE] hover:text-[#14213D] dark:hover:text-[#E8EDF5]"
+                        className="text-xs font-medium text-[#4F5E78] dark:text-[#9AA8C0] hover:text-[#14213D] dark:hover:text-[#E9EEF6]"
                       >
                         Edit
                       </button>
@@ -442,24 +456,24 @@ export function CRMView({
           </table>
         </div>
       ) : (
-        <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-3 xl:grid-cols-6">
+        <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-3 xl:grid-cols-6">
           {CONTACT_STAGES.map((stage) => {
             const stageItems = contacts.filter((c) => c.stage === stage);
             const stageTotal = stageItems.reduce((sum, c) => sum + Number(c.deal_value || 0), 0);
             return (
               <div
                 key={stage}
-                className="flex min-w-[200px] flex-col rounded-md border border-[#DDD9CE] dark:border-[#27344E] bg-[#FAF9F5]/70 dark:bg-[#0E1524]/40 p-3"
+                className="flex min-w-[200px] flex-col rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/75 dark:bg-[#0D1422]/45 p-3"
               >
-                <div className="flex items-baseline justify-between border-b border-[#DDD9CE] dark:border-[#27344E] pb-2">
-                  <span className="text-xs font-semibold text-[#14213D] dark:text-[#E8EDF5]">
+                <div className="flex items-baseline justify-between border-b border-[#DDD6C7] dark:border-[#26324A] pb-2">
+                  <span className="text-xs font-semibold text-[#14213D] dark:text-[#E9EEF6]">
                     {STAGE_LABELS[stage]}
                   </span>
-                  <span className="font-mono text-[11px] tabular-nums text-[#52607A] dark:text-[#9AA7BE]">
+                  <span className="font-mono text-[11px] tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
                     {stageItems.length}
                   </span>
                 </div>
-                <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#52607A] dark:text-[#9AA7BE]">
+                <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
                   {formatINR(stageTotal, false)}
                 </p>
 
@@ -469,23 +483,25 @@ export function CRMView({
                       key={c.id}
                       type="button"
                       onClick={() => openDetail(c)}
-                      className="w-full rounded border border-[#DDD9CE] dark:border-[#27344E] bg-white dark:bg-[#151F33] p-2.5 text-left hover:border-[#2F6652] dark:hover:border-[#4F9B7F] transition-colors"
+                      className="w-full rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#141D2F] p-2.5 text-left hover:border-[#2C6550] dark:hover:border-[#56A789] transition-colors"
                     >
-                      <p className="truncate text-xs font-semibold text-[#14213D] dark:text-[#E8EDF5]">
+                      <p className="truncate text-xs font-semibold text-[#14213D] dark:text-[#E9EEF6]">
                         {c.name}
                       </p>
                       {c.company && (
-                        <p className="mt-0.5 truncate text-[11px] text-[#52607A] dark:text-[#9AA7BE]">
+                        <p className="mt-0.5 truncate text-[11px] text-[#4F5E78] dark:text-[#9AA8C0]">
                           {c.company}
                         </p>
                       )}
-                      <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#2F6652] dark:text-[#4F9B7F]">
+                      <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#2C6550] dark:text-[#56A789]">
                         {formatINR(Number(c.deal_value || 0), false)}
                       </p>
                     </button>
                   ))}
                   {stageItems.length === 0 && (
-                    <p className="py-4 text-center text-[11px] text-[#7D899E]">No records</p>
+                    <p className="py-4 text-center text-[11px] text-[#778399] dark:text-[#6D7C97]">
+                      None yet
+                    </p>
                   )}
                 </div>
               </div>
@@ -514,7 +530,7 @@ export function CRMView({
               </select>
             </div>
             <div>
-              <label className={labelClass}>Pipeline stage</label>
+              <label className={labelClass}>Stage</label>
               <select
                 value={formStage}
                 onChange={(e) => setFormStage(e.target.value as ContactStage)}
@@ -532,22 +548,40 @@ export function CRMView({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Full name *</label>
-              <input required value={formName} onChange={(e) => setFormName(e.target.value)} className={inputClass} />
+              <input
+                required
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                className={inputClass}
+              />
             </div>
             <div>
               <label className={labelClass}>Company</label>
-              <input value={formCompany} onChange={(e) => setFormCompany(e.target.value)} className={inputClass} />
+              <input
+                value={formCompany}
+                onChange={(e) => setFormCompany(e.target.value)}
+                className={inputClass}
+              />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Email</label>
-              <input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} className={inputClass} />
+              <input
+                type="email"
+                value={formEmail}
+                onChange={(e) => setFormEmail(e.target.value)}
+                className={inputClass}
+              />
             </div>
             <div>
               <label className={labelClass}>Phone</label>
-              <input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} className={inputClass} />
+              <input
+                value={formPhone}
+                onChange={(e) => setFormPhone(e.target.value)}
+                className={inputClass}
+              />
             </div>
           </div>
 
@@ -560,11 +594,11 @@ export function CRMView({
                 step="0.01"
                 value={formValue}
                 onChange={(e) => setFormValue(e.target.value)}
-                className={`${inputClass} font-mono`}
+                className={`${inputClass} font-mono tabular-nums`}
               />
             </div>
             <div>
-              <label className={labelClass}>GSTIN (optional)</label>
+              <label className={labelClass}>GST number (optional)</label>
               <input
                 value={formGstin}
                 onChange={(e) => setFormGstin(e.target.value.toUpperCase())}
@@ -575,8 +609,12 @@ export function CRMView({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Assigned owner</label>
-              <select value={formOwnerId} onChange={(e) => setFormOwnerId(e.target.value)} className={inputClass}>
+              <label className={labelClass}>Handled by</label>
+              <select
+                value={formOwnerId}
+                onChange={(e) => setFormOwnerId(e.target.value)}
+                className={inputClass}
+              >
                 <option value="">Unassigned</option>
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -586,18 +624,32 @@ export function CRMView({
               </select>
             </div>
             <div>
-              <label className={labelClass}>Source</label>
-              <input value={formSource} onChange={(e) => setFormSource(e.target.value)} className={inputClass} placeholder="Referral, website, call..." />
+              <label className={labelClass}>How they found you</label>
+              <input
+                value={formSource}
+                onChange={(e) => setFormSource(e.target.value)}
+                className={inputClass}
+                placeholder="Referral, website, call..."
+              />
             </div>
           </div>
 
           <div>
             <label className={labelClass}>Notes</label>
-            <textarea rows={3} value={formNotes} onChange={(e) => setFormNotes(e.target.value)} className={inputClass} />
+            <textarea
+              rows={3}
+              value={formNotes}
+              onChange={(e) => setFormNotes(e.target.value)}
+              className={inputClass}
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className={secondaryButtonClass}>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className={secondaryButtonClass}
+            >
               Cancel
             </button>
             <button type="submit" disabled={saving} className={primaryButtonClass}>
@@ -611,31 +663,35 @@ export function CRMView({
       <Drawer
         open={Boolean(selected)}
         title={selected?.name || ''}
-        subtitle={selected ? `${selected.company || selected.type} · ${STAGE_LABELS[selected.stage]}` : ''}
+        subtitle={
+          selected ? `${selected.company || selected.type} · ${STAGE_LABELS[selected.stage]}` : ''
+        }
         onClose={() => setSelected(null)}
       >
         {selected && (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-3 border-b border-[#DDD9CE] dark:border-[#27344E] pb-4 text-xs">
+            <div className="grid grid-cols-2 gap-3 border-b border-[#E9E3D6] dark:border-[#1E293F] pb-4 text-xs">
               <div>
-                <span className="text-[#52607A] dark:text-[#9AA7BE]">Deal value</span>
-                <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[#14213D] dark:text-[#E8EDF5]">
+                <span className="text-[#4F5E78] dark:text-[#9AA8C0]">Deal value</span>
+                <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
                   {formatINR(Number(selected.deal_value || 0))}
                 </p>
               </div>
               <div>
-                <span className="text-[#52607A] dark:text-[#9AA7BE]">GSTIN</span>
-                <p className="mt-0.5 font-mono text-sm text-[#14213D] dark:text-[#E8EDF5]">
+                <span className="text-[#4F5E78] dark:text-[#9AA8C0]">GST number</span>
+                <p className="mt-0.5 font-mono text-sm text-[#14213D] dark:text-[#E9EEF6]">
                   {selected.gstin || '—'}
                 </p>
               </div>
               <div>
-                <span className="text-[#52607A] dark:text-[#9AA7BE]">Email</span>
-                <p className="mt-0.5 truncate text-[#14213D] dark:text-[#E8EDF5]">{selected.email || '—'}</p>
+                <span className="text-[#4F5E78] dark:text-[#9AA8C0]">Email</span>
+                <p className="mt-0.5 truncate text-[#14213D] dark:text-[#E9EEF6]">
+                  {selected.email || '—'}
+                </p>
               </div>
               <div>
-                <span className="text-[#52607A] dark:text-[#9AA7BE]">Phone</span>
-                <p className="mt-0.5 text-[#14213D] dark:text-[#E8EDF5]">{selected.phone || '—'}</p>
+                <span className="text-[#4F5E78] dark:text-[#9AA8C0]">Phone</span>
+                <p className="mt-0.5 text-[#14213D] dark:text-[#E9EEF6]">{selected.phone || '—'}</p>
               </div>
             </div>
 
@@ -652,81 +708,90 @@ export function CRMView({
                     </option>
                   ))}
                 </select>
-                <button type="button" onClick={() => openEdit(selected)} className={secondaryButtonClass}>
+                <button
+                  type="button"
+                  onClick={() => openEdit(selected)}
+                  className={secondaryButtonClass}
+                >
                   Edit details
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDelete(selected)}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#B42318]/30 px-3 py-2 text-xs font-medium text-[#B42318] dark:text-[#F07167] hover:bg-[#FEF3F2] dark:hover:bg-[#2A1615]"
+                  className={`${dangerButtonClass} text-xs px-3 py-2`}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Delete
+                  <span>Delete</span>
                 </button>
               </div>
             )}
 
             {selected.notes && (
               <div>
-                <h4 className="text-xs font-semibold text-[#52607A] dark:text-[#9AA7BE]">Notes</h4>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-[#14213D] dark:text-[#E8EDF5]">
+                <h4 className="text-xs font-semibold text-[#4F5E78] dark:text-[#9AA8C0]">Notes</h4>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-[#14213D] dark:text-[#E9EEF6]">
                   {selected.notes}
                 </p>
               </div>
             )}
 
             {canWrite && (
-              <form onSubmit={handleAddInteraction} className="space-y-3 border-t border-[#DDD9CE] dark:border-[#27344E] pt-4">
-                <h4 className="text-xs font-semibold text-[#14213D] dark:text-[#E8EDF5]">
-                  Log interaction
+              <form
+                onSubmit={handleAddInteraction}
+                className="space-y-3 border-t border-[#E9E3D6] dark:border-[#1E293F] pt-4"
+              >
+                <h4 className="text-xs font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+                  Log a follow-up
                 </h4>
-                <div className="flex gap-2">
-                  <select
-                    value={newChannel}
-                    onChange={(e) => setNewChannel(e.target.value as InteractionChannel)}
-                    className={`${inputClass} w-auto`}
-                  >
-                    <option value="note">Note</option>
-                    <option value="call">Call</option>
-                    <option value="email">Email</option>
-                    <option value="meeting">Meeting</option>
-                  </select>
-                </div>
+                <select
+                  value={newChannel}
+                  onChange={(e) => setNewChannel(e.target.value as InteractionChannel)}
+                  className={`${inputClass} w-auto`}
+                >
+                  <option value="note">Note</option>
+                  <option value="call">Phone call</option>
+                  <option value="email">Email</option>
+                  <option value="meeting">Meeting</option>
+                </select>
                 <textarea
                   rows={2}
                   required
                   value={newSummary}
                   onChange={(e) => setNewSummary(e.target.value)}
-                  placeholder="Summary of call, email, meeting, or note..."
+                  placeholder="Write a quick summary of what you discussed..."
                   className={inputClass}
                 />
                 <button type="submit" className={primaryButtonClass}>
-                  Save entry
+                  Save note
                 </button>
               </form>
             )}
 
-            <div className="border-t border-[#DDD9CE] dark:border-[#27344E] pt-4">
-              <h4 className="text-xs font-semibold text-[#14213D] dark:text-[#E8EDF5]">
-                Contact history
+            <div className="border-t border-[#E9E3D6] dark:border-[#1E293F] pt-4">
+              <h4 className="text-xs font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+                Follow-up history
               </h4>
               {loadingHistory ? (
                 <LoadingRows rows={3} />
               ) : interactions.length === 0 ? (
-                <p className="mt-2 text-xs text-[#52607A] dark:text-[#9AA7BE]">
-                  No interactions logged yet.
+                <p className="mt-2 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                  No calls, emails, or notes saved yet.
                 </p>
               ) : (
-                <div className="mt-3 divide-y divide-[#DDD9CE] dark:divide-[#27344E]">
+                <div className="mt-3 divide-y divide-[#E9E3D6] dark:divide-[#1E293F]">
                   {interactions.map((item) => (
                     <div key={item.id} className="py-3">
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#52607A] dark:text-[#9AA7BE]">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#4F5E78] dark:text-[#9AA8C0]">
                         <span className="font-medium capitalize">
-                          {item.channel.replaceAll('_', ' ')} · {item.author_name || 'System'}
+                          {item.channel.replaceAll('_', ' ')} · {item.author_name || 'Ordo'}
                         </span>
-                        <span className="font-mono">{formatDateTime(item.occurred_at)}</span>
+                        <span className="font-mono tabular-nums">
+                          {formatDateTime(item.occurred_at)}
+                        </span>
                       </div>
-                      <p className="mt-1 text-sm text-[#14213D] dark:text-[#E8EDF5]">{item.summary}</p>
+                      <p className="mt-1 text-sm text-[#14213D] dark:text-[#E9EEF6]">
+                        {item.summary}
+                      </p>
                     </div>
                   ))}
                 </div>

@@ -1,38 +1,36 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Pencil } from 'lucide-react';
-import type { Plan, Transaction, WorkspaceBootstrap } from '../shared/types.ts';
+import { ArrowRight, Check, Pencil } from 'lucide-react';
+import type { ModuleTab, Plan, Transaction, WorkspaceBootstrap } from '../shared/types.ts';
 import { apiFetch } from '../lib/api.ts';
 import { formatDateTime, formatINR, formatLimit } from '../lib/format.ts';
 import { loadRazorpayCheckout } from '../lib/razorpayClient.ts';
 import {
   Modal,
+  PageHeader,
   StatusText,
   inputClass,
   labelClass,
   primaryButtonClass,
   secondaryButtonClass,
+  tableHeadClass,
+  tableRowClass,
+  tableWrapClass,
 } from './ui.tsx';
 
 export function BillingView({
   workspace,
+  onNavigate,
   onWorkspaceChanged,
   onToast,
 }: {
   workspace: WorkspaceBootstrap;
+  onNavigate: (tab: ModuleTab) => void;
   onWorkspaceChanged: () => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }) {
   const [billingHistory, setBillingHistory] = useState<Transaction[]>([]);
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
-
-  // Business profile form
-  const [bizName, setBizName] = useState(workspace.business?.name || '');
-  const [bizGstin, setBizGstin] = useState(workspace.business?.gstin || '');
-  const [bizPhone, setBizPhone] = useState(workspace.business?.phone || '');
-  const [bizEmail, setBizEmail] = useState(workspace.business?.email || '');
-  const [bizAddress, setBizAddress] = useState(workspace.business?.address || '');
-  const [savingBiz, setSavingBiz] = useState(false);
 
   // Admin plan editor fields
   const [planName, setPlanName] = useState('');
@@ -65,14 +63,14 @@ export function BillingView({
       });
 
       if (res.immediate) {
-        onToast(`Switched to ${plan.name} plan.`, 'success');
+        onToast(`Switched to the ${plan.name} plan.`, 'success');
         onWorkspaceChanged();
         return;
       }
 
       const ready = await loadRazorpayCheckout();
       if (!ready || !window.Razorpay || !res.keyId || !res.subscriptionId) {
-        onToast('Unable to open Razorpay Checkout.', 'error');
+        onToast('Unable to open checkout right now.', 'error');
         return;
       }
 
@@ -80,15 +78,15 @@ export function BillingView({
         key: res.keyId,
         subscription_id: res.subscriptionId,
         name: 'Ordo',
-        description: `${res.planName} monthly subscription`,
+        description: `${res.planName} monthly plan`,
         prefill: {
           name: workspace.user?.full_name || '',
           email: workspace.user?.email || '',
         },
-        theme: { color: '#2F6652' },
+        theme: { color: '#2C6550' },
         handler: () => {
           onToast(
-            'Subscription checkout submitted. Plan updates once the server verifies the Razorpay webhook.',
+            'Payment submitted. Your plan will update automatically once confirmed.',
             'info'
           );
           setTimeout(onWorkspaceChanged, 3000);
@@ -96,7 +94,7 @@ export function BillingView({
       });
       rzp.open();
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to change subscription plan.', 'error');
+      onToast(err instanceof Error ? err.message : 'Unable to change your plan.', 'error');
     } finally {
       setSubmittingId(null);
     }
@@ -105,10 +103,13 @@ export function BillingView({
   const handleCancelSubscription = async () => {
     try {
       await apiFetch('/api/billing/cancel', { method: 'POST' });
-      onToast('Cancellation requested. Plan will remain active through the current period.', 'info');
+      onToast(
+        'Cancellation scheduled. Your plan will stay active through the end of the current month.',
+        'info'
+      );
       onWorkspaceChanged();
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Failed to cancel subscription.', 'error');
+      onToast(err instanceof Error ? err.message : 'Could not cancel your plan.', 'error');
     }
   };
 
@@ -141,30 +142,7 @@ export function BillingView({
       onWorkspaceChanged();
       onToast('Plan pricing and limits updated.', 'success');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Failed to update plan.', 'error');
-    }
-  };
-
-  const handleSaveBusiness = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingBiz(true);
-    try {
-      await apiFetch('/api/workspace/business', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          name: bizName,
-          gstin: bizGstin,
-          phone: bizPhone,
-          email: bizEmail,
-          address: bizAddress,
-        }),
-      });
-      onWorkspaceChanged();
-      onToast('Business profile saved.', 'success');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to save business profile.', 'error');
-    } finally {
-      setSavingBiz(false);
+      onToast(err instanceof Error ? err.message : 'Could not update plan.', 'error');
     }
   };
 
@@ -172,31 +150,42 @@ export function BillingView({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-[#DDD9CE] dark:border-[#27344E] pb-5">
-        <div>
-          <p className="text-xs text-[#52607A] dark:text-[#9AA7BE]">
+      <PageHeader
+        meta={
+          <>
             Current plan: <strong>{currentPlan?.name}</strong> ·{' '}
-            {workspace.usage.usersCount} / {formatLimit(currentPlan?.max_users ?? null)} users ·{' '}
-            {workspace.usage.contactsCount} / {formatLimit(currentPlan?.max_contacts ?? null)} contacts
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#14213D] dark:text-[#E8EDF5]">
-            Billing &amp; plans
-          </h1>
-        </div>
-        {canManageBilling && workspace.subscription && currentPlan?.slug !== 'free' && (
-          <button type="button" onClick={handleCancelSubscription} className={secondaryButtonClass}>
-            Cancel subscription
-          </button>
-        )}
-      </div>
+            <span className="tabular-nums">
+              {workspace.usage.usersCount}/{formatLimit(currentPlan?.max_users ?? null)}
+            </span>{' '}
+            team seats ·{' '}
+            <span className="tabular-nums">
+              {workspace.usage.contactsCount}/{formatLimit(currentPlan?.max_contacts ?? null)}
+            </span>{' '}
+            contacts
+          </>
+        }
+        title="Plans & billing"
+        subtitle="Compare plans, check your usage, and review past subscription payments."
+        actions={
+          canManageBilling && workspace.subscription && currentPlan?.slug !== 'free' ? (
+            <button
+              type="button"
+              onClick={handleCancelSubscription}
+              className={secondaryButtonClass}
+            >
+              Cancel plan
+            </button>
+          ) : undefined
+        }
+      />
 
       {!razorpayReady && (
-        <div className="rounded-md border border-[#DDD9CE] dark:border-[#27344E] bg-[#F3F1EC]/70 dark:bg-[#1B2740]/50 px-4 py-3 text-xs text-[#52607A] dark:text-[#9AA7BE]">
-          Paid plan upgrades are locked until Razorpay test keys and webhook secrets are configured. Your workspace remains on the <strong>{currentPlan?.name}</strong> plan with all server limits active.
+        <div className="rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F0ECE1]/60 dark:bg-[#19243A]/55 px-4 py-3 text-xs leading-relaxed text-[#4F5E78] dark:text-[#9AA8C0]">
+          Paid upgrades are paused until online payments (Razorpay) are connected. Your workspace stays on the <strong>{currentPlan?.name}</strong> plan with its current limits.
         </div>
       )}
 
-      {/* Plan cards */}
+      {/* Plan comparison cards */}
       <div className="grid gap-5 md:grid-cols-3">
         {workspace.plans.map((plan) => {
           const isCurrent = plan.id === currentPlan?.id;
@@ -205,24 +194,26 @@ export function BillingView({
               key={plan.id}
               className={`flex flex-col justify-between rounded-md border p-5 ${
                 isCurrent
-                  ? 'border-[#2F6652] dark:border-[#4F9B7F] bg-[#F1F7F4]/50 dark:bg-[#13261F]/35'
-                  : 'border-[#DDD9CE] dark:border-[#27344E] bg-white dark:bg-[#151F33]'
+                  ? 'border-[#2C6550] dark:border-[#56A789] bg-[#EBF4F0]/55 dark:bg-[#142B24]/40'
+                  : 'border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/35 dark:bg-[#0D1422]/35'
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="font-display text-lg font-bold text-[#14213D] dark:text-[#E8EDF5]">
+                    <h2 className="font-display text-lg font-bold text-[#14213D] dark:text-[#E9EEF6]">
                       {plan.name}
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#52607A] dark:text-[#9AA7BE]">{plan.tagline}</p>
+                    <p className="mt-0.5 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                      {plan.tagline}
+                    </p>
                   </div>
                   {workspace.isAdmin && (
                     <button
                       type="button"
                       onClick={() => openAdminEditor(plan)}
-                      className="rounded p-1.5 text-[#52607A] hover:bg-[#F3F1EC] dark:hover:bg-[#1B2740]"
-                      title="Edit plan price and limits"
+                      className="rounded-md p-1.5 text-[#4F5E78] hover:bg-[#F0ECE1] dark:hover:bg-[#19243A]"
+                      title="Edit plan pricing and limits"
                       aria-label={`Edit ${plan.name} plan`}
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -231,47 +222,47 @@ export function BillingView({
                 </div>
 
                 <div className="mt-5 flex items-baseline gap-1">
-                  <span className="font-mono text-2xl font-semibold tabular-nums text-[#14213D] dark:text-[#E8EDF5]">
+                  <span className="font-mono text-2xl font-semibold tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
                     {formatINR(plan.price_inr_monthly, false)}
                   </span>
-                  <span className="text-xs text-[#52607A] dark:text-[#9AA7BE]">/ month</span>
+                  <span className="text-xs text-[#4F5E78] dark:text-[#9AA8C0]">/ month</span>
                 </div>
 
-                <ul className="mt-5 space-y-2 border-t border-[#DDD9CE] dark:border-[#27344E] pt-4 text-xs text-[#14213D] dark:text-[#E8EDF5]">
+                <ul className="mt-5 space-y-2 border-t border-[#E9E3D6] dark:border-[#1E293F] pt-4 text-xs text-[#14213D] dark:text-[#E9EEF6]">
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[#2F6652] dark:text-[#4F9B7F]" />
-                    <span>{formatLimit(plan.max_users)} team users</span>
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                    <span>{formatLimit(plan.max_users)} team seats</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[#2F6652] dark:text-[#4F9B7F]" />
-                    <span>{formatLimit(plan.max_contacts)} CRM contacts</span>
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                    <span>{formatLimit(plan.max_contacts)} contacts</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[#2F6652] dark:text-[#4F9B7F]" />
-                    <span>Dashboard &amp; audit trail</span>
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                    <span>Dashboard &amp; activity history</span>
                   </li>
                   {plan.features.tasks && (
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-[#2F6652] dark:text-[#4F9B7F]" />
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
                       <span>Tasks &amp; reminders</span>
                     </li>
                   )}
                   {plan.features.invoices && (
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-[#2F6652] dark:text-[#4F9B7F]" />
-                      <span>GST invoices &amp; Razorpay payments</span>
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                      <span>GST invoices &amp; online payments</span>
                     </li>
                   )}
                   {plan.features.analytics && (
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-[#2F6652] dark:text-[#4F9B7F]" />
-                      <span>Full analytics &amp; PDF reports</span>
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                      <span>Reports &amp; PDF downloads</span>
                     </li>
                   )}
                   {plan.features.custom_permissions && (
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 text-[#2F6652] dark:text-[#4F9B7F]" />
-                      <span>Custom role permissions</span>
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                      <span>Custom team roles</span>
                     </li>
                   )}
                 </ul>
@@ -279,8 +270,8 @@ export function BillingView({
 
               <div className="mt-6">
                 {isCurrent ? (
-                  <p className="py-2 text-center text-xs font-semibold text-[#2F6652] dark:text-[#4F9B7F]">
-                    Active plan
+                  <p className="py-2 text-center text-xs font-semibold text-[#2C6550] dark:text-[#56A789]">
+                    Your current plan
                   </p>
                 ) : plan.price_inr_monthly > 0 && !razorpayReady ? (
                   <button
@@ -288,7 +279,7 @@ export function BillingView({
                     disabled
                     className={`${secondaryButtonClass} w-full`}
                   >
-                    Razorpay required
+                    Payments paused
                   </button>
                 ) : (
                   <button
@@ -304,8 +295,8 @@ export function BillingView({
                     {submittingId === plan.id
                       ? 'Opening...'
                       : plan.price_inr_monthly > (currentPlan?.price_inr_monthly ?? 0)
-                      ? `Upgrade to ${plan.name}`
-                      : `Downgrade to ${plan.name}`}
+                      ? `Switch to ${plan.name}`
+                      : `Move to ${plan.name}`}
                   </button>
                 )}
               </div>
@@ -315,30 +306,38 @@ export function BillingView({
       </div>
 
       {/* Billing history */}
-      <section>
-        <h2 className="text-sm font-semibold text-[#14213D] dark:text-[#E8EDF5] border-b border-[#DDD9CE] dark:border-[#27344E] pb-2">
-          Billing history
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+          Subscription payment history
         </h2>
         {billingHistory.length === 0 ? (
-          <p className="py-6 text-sm text-[#52607A] dark:text-[#9AA7BE]">
-            No subscription charges recorded yet.
+          <p className="rounded-md border border-dashed border-[#CFC6B3] dark:border-[#2C3A57] bg-[#F8F5EE]/50 dark:bg-[#0D1422]/40 px-4 py-6 text-sm text-[#4F5E78] dark:text-[#9AA8C0]">
+            No subscription charges have been recorded yet.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className={tableWrapClass}>
             <table className="w-full min-w-[600px] text-left text-xs">
-              <tbody className="divide-y divide-[#DDD9CE] dark:divide-[#27344E]">
+              <thead className={tableHeadClass}>
+                <tr>
+                  <th className="px-4 py-2.5 font-medium">Date</th>
+                  <th className="px-4 py-2.5 font-medium">Description</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Amount</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
                 {billingHistory.map((tx) => (
-                  <tr key={tx.id}>
-                    <td className="py-3 font-mono text-[#52607A] dark:text-[#9AA7BE]">
+                  <tr key={tx.id} className={tableRowClass}>
+                    <td className="px-4 py-3 font-mono tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
                       {formatDateTime(tx.recorded_at)}
                     </td>
-                    <td className="py-3 text-[#14213D] dark:text-[#E8EDF5]">
-                      {tx.description || 'Subscription payment'}
+                    <td className="px-4 py-3 text-[#14213D] dark:text-[#E9EEF6]">
+                      {tx.description || 'Monthly plan payment'}
                     </td>
-                    <td className="py-3 font-mono text-right tabular-nums text-[#14213D] dark:text-[#E8EDF5]">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
                       {formatINR(Number(tx.amount))}
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="px-4 py-3 text-right">
                       <StatusText status={tx.status} />
                     </td>
                   </tr>
@@ -349,83 +348,101 @@ export function BillingView({
         )}
       </section>
 
-      {/* Business profile */}
-      {canManageBilling && (
-        <section className="border-t border-[#DDD9CE] dark:border-[#27344E] pt-6">
-          <h2 className="text-sm font-semibold text-[#14213D] dark:text-[#E8EDF5]">
-            Business profile &amp; GST details
-          </h2>
-          <p className="mt-0.5 text-xs text-[#52607A] dark:text-[#9AA7BE]">
-            Displayed on generated PDF invoices and receipts.
+      {/* Link to Settings for business profile & GST details */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/55 dark:bg-[#0D1422]/45 px-5 py-4">
+        <div>
+          <p className="text-sm font-medium text-[#14213D] dark:text-[#E9EEF6]">
+            Business name, address &amp; GST details
           </p>
-          <form onSubmit={handleSaveBusiness} className="mt-4 grid max-w-2xl gap-4 sm:grid-cols-2">
-            <div>
-              <label className={labelClass}>Business name</label>
-              <input required value={bizName} onChange={(e) => setBizName(e.target.value)} className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass}>GSTIN (optional)</label>
-              <input value={bizGstin} onChange={(e) => setBizGstin(e.target.value.toUpperCase())} className={`${inputClass} font-mono`} />
-            </div>
-            <div>
-              <label className={labelClass}>Contact email</label>
-              <input type="email" value={bizEmail} onChange={(e) => setBizEmail(e.target.value)} className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass}>Phone</label>
-              <input value={bizPhone} onChange={(e) => setBizPhone(e.target.value)} className={inputClass} />
-            </div>
-            <div className="sm:col-span-2">
-              <label className={labelClass}>Registered address</label>
-              <input value={bizAddress} onChange={(e) => setBizAddress(e.target.value)} className={inputClass} />
-            </div>
-            <div>
-              <button type="submit" disabled={savingBiz} className={primaryButtonClass}>
-                {savingBiz ? 'Saving...' : 'Save business profile'}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
+          <p className="mt-0.5 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+            These appear on your PDF invoices and are now managed in Settings.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('settings')}
+          className={secondaryButtonClass}
+        >
+          <span>Open Settings</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      </section>
 
       {/* Admin plan pricing editor */}
       <Modal
         open={Boolean(editingPlan)}
         title={`Edit ${editingPlan?.name || ''} plan`}
-        description="Admin-only configuration persisted directly in PostgreSQL."
+        description="Update pricing and limits saved for your Ordo catalog."
         onClose={() => setEditingPlan(null)}
       >
         <form onSubmit={handleSaveAdminPlan} className="space-y-4">
           <div>
             <label className={labelClass}>Plan name</label>
-            <input required value={planName} onChange={(e) => setPlanName(e.target.value)} className={inputClass} />
+            <input
+              required
+              value={planName}
+              onChange={(e) => setPlanName(e.target.value)}
+              className={inputClass}
+            />
           </div>
           <div>
-            <label className={labelClass}>Tagline</label>
-            <input value={planTagline} onChange={(e) => setPlanTagline(e.target.value)} className={inputClass} />
+            <label className={labelClass}>Short description</label>
+            <input
+              value={planTagline}
+              onChange={(e) => setPlanTagline(e.target.value)}
+              className={inputClass}
+            />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Monthly price (INR)</label>
-              <input type="number" min="0" required value={planPrice} onChange={(e) => setPlanPrice(e.target.value)} className={`${inputClass} font-mono`} />
+              <input
+                type="number"
+                min="0"
+                required
+                value={planPrice}
+                onChange={(e) => setPlanPrice(e.target.value)}
+                className={`${inputClass} font-mono tabular-nums`}
+              />
             </div>
             <div>
               <label className={labelClass}>Razorpay Plan ID</label>
-              <input value={planRzpId} onChange={(e) => setPlanRzpId(e.target.value)} className={`${inputClass} font-mono`} placeholder="plan_xxxxxxxx" />
+              <input
+                value={planRzpId}
+                onChange={(e) => setPlanRzpId(e.target.value)}
+                className={`${inputClass} font-mono`}
+                placeholder="plan_xxxxxxxx"
+              />
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Max users (blank = unlimited)</label>
-              <input type="number" min="1" value={planMaxUsers} onChange={(e) => setPlanMaxUsers(e.target.value)} className={`${inputClass} font-mono`} />
+              <label className={labelClass}>Max seats (blank = unlimited)</label>
+              <input
+                type="number"
+                min="1"
+                value={planMaxUsers}
+                onChange={(e) => setPlanMaxUsers(e.target.value)}
+                className={`${inputClass} font-mono tabular-nums`}
+              />
             </div>
             <div>
               <label className={labelClass}>Max contacts (blank = unlimited)</label>
-              <input type="number" min="1" value={planMaxContacts} onChange={(e) => setPlanMaxContacts(e.target.value)} className={`${inputClass} font-mono`} />
+              <input
+                type="number"
+                min="1"
+                value={planMaxContacts}
+                onChange={(e) => setPlanMaxContacts(e.target.value)}
+                className={`${inputClass} font-mono tabular-nums`}
+              />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setEditingPlan(null)} className={secondaryButtonClass}>
+            <button
+              type="button"
+              onClick={() => setEditingPlan(null)}
+              className={secondaryButtonClass}
+            >
               Cancel
             </button>
             <button type="submit" className={primaryButtonClass}>

@@ -7,19 +7,44 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --ordo-canvas: #F8F5EE;
+  --ordo-sheet: #FFFEFB;
+  --ordo-recessed: #F0ECE1;
+  --ordo-line: #DDD6C7;
+  --ordo-line-soft: #E9E3D6;
+  --ordo-ink: #14213D;
+  --ordo-ink-muted: #4F5E78;
+  --ordo-ink-faint: #778399;
+  --ordo-accent: #2C6550;
+  --ordo-accent-soft: #EBF4F0;
+  --ordo-grid: rgba(20, 33, 61, 0.045);
+  --ordo-grid-rule: rgba(44, 101, 80, 0.055);
+}
+
+html.dark {
+  --ordo-canvas: #0D1422;
+  --ordo-sheet: #141D2F;
+  --ordo-recessed: #19243A;
+  --ordo-line: #26324A;
+  --ordo-line-soft: #1E293F;
+  --ordo-ink: #E9EEF6;
+  --ordo-ink-muted: #9AA8C0;
+  --ordo-ink-faint: #6D7C97;
+  --ordo-accent: #56A789;
+  --ordo-accent-soft: #142B24;
+  --ordo-grid: rgba(233, 238, 246, 0.038);
+  --ordo-grid-rule: rgba(86, 167, 137, 0.05);
+}
+
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #FAF9F5;
-    color: #14213D;
+    background-color: var(--ordo-canvas);
+    color: var(--ordo-ink);
     overflow-x: hidden;
-  }
-
-  html.dark,
-  html.dark body {
-    background-color: #0E1524;
-    color: #E8EDF5;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
@@ -36,13 +61,24 @@
   }
 
   :focus-visible {
-    outline: 2px solid #2F6652;
+    outline: 2px solid var(--ordo-accent);
     outline-offset: 2px;
   }
+}
 
-  html.dark :focus-visible {
-    outline-color: #4F9B7F;
-  }
+/* Subtle warm cream ledger grid canvas */
+.ledger-canvas {
+  background-color: var(--ordo-canvas);
+  background-image:
+    linear-gradient(to right, var(--ordo-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ordo-grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Subtle horizontal ledger ruling for sheet interiors */
+.ledger-ruled {
+  background-image: linear-gradient(to bottom, transparent 31px, var(--ordo-grid) 32px);
+  background-size: 100% 32px;
 }
 
 .tabular-nums {

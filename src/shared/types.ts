@@ -5,7 +5,8 @@ export type ModuleTab =
   | 'team'
   | 'analytics'
   | 'transactions'
-  | 'billing';
+  | 'billing'
+  | 'settings';
 
 export type ContactType = 'lead' | 'customer';
 export type ContactStage = 'new' | 'contacted' | 'qualified' | 'proposal' | 'won' | 'lost';

@@ -91,3 +91,33 @@ export function getInitials(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+
+export function formatActivityAction(action: string): string {
+  const map: Record<string, string> = {
+    'workspace.created': 'Created the workspace',
+    'business.updated': 'Updated business details',
+    'contact.created': 'Added a new contact',
+    'contact.updated': 'Updated a contact',
+    'contact.deleted': 'Removed a contact',
+    'interaction.created': 'Logged a follow-up note',
+    'task.created': 'Created a task',
+    'task.updated': 'Updated a task',
+    'task.deleted': 'Removed a task',
+    'task.reminder_sent': 'Sent a task reminder',
+    'team.invite_created': 'Invited a team member',
+    'team.invite_revoked': 'Cancelled a team invite',
+    'team.member_updated': 'Updated team member access',
+    'team.role_created': 'Created a custom role',
+    'team.role_updated': 'Updated role permissions',
+    'invoice.created': 'Created an invoice',
+    'invoice.updated': 'Updated an invoice',
+    'invoice.attachment_uploaded': 'Attached a receipt to an invoice',
+    'payment.verified': 'Confirmed a payment',
+    'subscription.activated': 'Activated a plan',
+    'plan.updated': 'Updated plan settings',
+  };
+  if (map[action]) return map[action];
+  const cleaned = action.replaceAll('.', ' — ').replaceAll('_', ' ');
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+

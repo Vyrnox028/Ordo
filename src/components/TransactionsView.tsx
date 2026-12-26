@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { CreditCard, Download, FileText, Paperclip, Plus, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { CreditCard, Download, FileText, Paperclip, Plus, Receipt, Trash2 } from 'lucide-react';
 import type {
   Contact,
   GstType,
@@ -15,14 +15,20 @@ import { downloadInvoicePDF } from '../lib/pdf.ts';
 import { loadRazorpayCheckout } from '../lib/razorpayClient.ts';
 import {
   EmptyState,
+  ErrorState,
+  FolderTabs,
   LoadingRows,
   Modal,
+  PageHeader,
   PlanGateBanner,
   StatusText,
   inputClass,
   labelClass,
   primaryButtonClass,
   secondaryButtonClass,
+  tableHeadClass,
+  tableRowClass,
+  tableWrapClass,
 } from './ui.tsx';
 
 function defaultDueDate(): string {
@@ -50,6 +56,7 @@ export function TransactionsView({
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,8 +73,9 @@ export function TransactionsView({
     { description: '', hsn_sac: '', quantity: 1, unit_price: 0, gst_rate: 18 },
   ]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const qs = statusFilter !== 'all' ? `?status=${statusFilter}` : '';
       const txRes = await apiFetch<{ transactions: Transaction[] }>(`/api/transactions${qs}`);
@@ -78,15 +86,17 @@ export function TransactionsView({
         setInvoices(invRes.invoices);
       }
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to load financial records.', 'error');
+      const msg = err instanceof Error ? err.message : 'Unable to load invoices and payments.';
+      setError(msg);
+      onToast(msg, 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [hasInvoices, onToast, statusFilter]);
 
   useEffect(() => {
     loadData();
-  }, [statusFilter, hasInvoices]);
+  }, [loadData]);
 
   useEffect(() => {
     apiFetch<{ contacts: Contact[] }>('/api/contacts')
@@ -151,7 +161,7 @@ export function TransactionsView({
         body: form,
       });
       await loadData();
-      onToast('Attachment uploaded to secure storage.', 'success');
+      onToast('File attached to invoice.', 'success');
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Upload failed.', 'error');
     }
@@ -182,7 +192,7 @@ export function TransactionsView({
 
       const ready = await loadRazorpayCheckout();
       if (!ready || !window.Razorpay) {
-        onToast('Unable to load Razorpay Checkout script.', 'error');
+        onToast('Unable to open Razorpay checkout right now.', 'error');
         return;
       }
 
@@ -199,11 +209,10 @@ export function TransactionsView({
           email: contact?.email || workspace.user?.email || '',
           contact: contact?.phone || '',
         },
-        theme: { color: '#2F6652' },
+        theme: { color: '#2C6550' },
         handler: () => {
-          // Never mark paid from the browser alone — wait for server webhook confirmation
           onToast(
-            'Payment submitted. Status will turn paid once our server verifies the Razorpay webhook.',
+            'Payment received by checkout. The status will update to paid once confirmed automatically.',
             'info'
           );
           setTimeout(() => {
@@ -212,122 +221,121 @@ export function TransactionsView({
         },
       });
       rzp.on('payment.failed', () => {
-        onToast('Payment was not completed. Server will log failure if notified.', 'error');
+        onToast('Payment was not completed.', 'error');
       });
       rzp.open();
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to start Razorpay checkout.', 'error');
+      onToast(err instanceof Error ? err.message : 'Unable to start payment.', 'error');
     }
   };
 
   const handleExport = async (format: 'csv' | 'xlsx') => {
     try {
       await apiDownload(`/api/exports/transactions?format=${format}`, `ordo-transactions.${format}`);
-      onToast(`Downloaded transactions as ${format.toUpperCase()}.`, 'success');
+      onToast(`Downloaded payments as ${format.toUpperCase()}.`, 'success');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Export failed.', 'error');
+      onToast(err instanceof Error ? err.message : 'Download failed.', 'error');
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-[#DDD9CE] dark:border-[#27344E] pb-5">
-        <div>
-          <p className="text-xs text-[#52607A] dark:text-[#9AA7BE]">
-            INR invoices with optional GST, Razorpay test payments &amp; PDF receipts
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#14213D] dark:text-[#E8EDF5]">
-            Transactions &amp; invoices
-          </h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canExport && (
-            <>
-              <button type="button" onClick={() => handleExport('csv')} className={secondaryButtonClass}>
-                <Download className="h-3.5 w-3.5" />
-                <span>CSV</span>
+      <PageHeader
+        meta="Rupee invoices, optional GST breakdown, PDF receipts, and payment records"
+        title="Invoices & payments"
+        subtitle="Create clear bills for clients and keep every payment in one ledger."
+        actions={
+          <>
+            {canExport && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleExport('csv')}
+                  className={secondaryButtonClass}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExport('xlsx')}
+                  className={secondaryButtonClass}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Excel</span>
+                </button>
+              </>
+            )}
+            {hasInvoices && canWrite && (
+              <button
+                type="button"
+                onClick={openCreateInvoice}
+                className={primaryButtonClass}
+              >
+                <Plus className="h-4 w-4" />
+                <span>Create invoice</span>
               </button>
-              <button type="button" onClick={() => handleExport('xlsx')} className={secondaryButtonClass}>
-                <Download className="h-3.5 w-3.5" />
-                <span>Excel</span>
-              </button>
-            </>
-          )}
-          {hasInvoices && canWrite && (
-            <button type="button" onClick={openCreateInvoice} className={primaryButtonClass}>
-              <Plus className="h-4 w-4" />
-              <span>Create invoice</span>
-            </button>
-          )}
-        </div>
-      </div>
+            )}
+          </>
+        }
+      />
 
       {!razorpayReady && (
-        <div className="rounded-md border border-[#DDD9CE] dark:border-[#27344E] bg-[#F3F1EC]/70 dark:bg-[#1B2740]/50 px-4 py-3 text-xs text-[#52607A] dark:text-[#9AA7BE]">
-          Razorpay test keys are not configured yet. Invoices will remain strictly <strong>pending</strong> until you add <code className="font-mono">RAZORPAY_KEY_ID</code>, <code className="font-mono">RAZORPAY_KEY_SECRET</code>, and <code className="font-mono">RAZORPAY_WEBHOOK_SECRET</code>. PDF downloads and file attachments work normally.
+        <div className="rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F0ECE1]/60 dark:bg-[#19243A]/55 px-4 py-3 text-xs leading-relaxed text-[#4F5E78] dark:text-[#9AA8C0]">
+          Online payments are paused until Razorpay is connected. You can still create invoices, attach files, and download PDFs — new invoices will stay marked <strong>pending</strong> until online payments are turned on.
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-md border border-[#DDD9CE] dark:border-[#27344E] bg-[#FAF9F5] dark:bg-[#0E1524] p-0.5">
-          <button
-            type="button"
-            onClick={() => setSubTab('invoices')}
-            className={`rounded px-3 py-1.5 text-xs font-medium ${
-              subTab === 'invoices'
-                ? 'bg-white dark:bg-[#151F33] text-[#14213D] dark:text-[#E8EDF5] border border-[#DDD9CE] dark:border-[#27344E]'
-                : 'text-[#52607A] dark:text-[#9AA7BE]'
-            }`}
+      <FolderTabs
+        tabs={[
+          { id: 'invoices', label: 'Invoices', count: invoices.length },
+          { id: 'ledger', label: 'Payment history', count: transactions.length },
+        ]}
+        value={subTab}
+        onChange={setSubTab}
+        rightSlot={
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className={`${inputClass} w-auto py-1.5 text-xs`}
           >
-            Invoices
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('ledger')}
-            className={`rounded px-3 py-1.5 text-xs font-medium ${
-              subTab === 'ledger'
-                ? 'bg-white dark:bg-[#151F33] text-[#14213D] dark:text-[#E8EDF5] border border-[#DDD9CE] dark:border-[#27344E]'
-                : 'text-[#52607A] dark:text-[#9AA7BE]'
-            }`}
-          >
-            Payments ledger
-          </button>
-        </div>
-
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className={`${inputClass} w-auto`}
-        >
-          <option value="all">All statuses</option>
-          <option value="paid">Paid</option>
-          <option value="pending">Pending</option>
-          <option value="failed">Failed</option>
-          <option value="refunded">Refunded</option>
-        </select>
-      </div>
+            <option value="all">All statuses</option>
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
+            <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+          </select>
+        }
+      />
 
       {subTab === 'invoices' && !hasInvoices ? (
         <PlanGateBanner
-          featureName="Invoicing & GST receipts"
+          featureName="Invoicing & GST bills"
           requiredPlan="Starter"
           currentPlan={workspace.plan?.name || 'Free'}
           onUpgrade={() => onNavigate('billing')}
         />
       ) : loading ? (
         <LoadingRows rows={5} />
+      ) : error ? (
+        <ErrorState
+          title="Could not load invoices or payments"
+          message={error}
+          onRetry={loadData}
+        />
       ) : subTab === 'invoices' ? (
         invoices.length === 0 ? (
           <EmptyState
-            title="No invoices issued yet"
-            description="Create GST-optional INR invoices, attach supporting documents, accept verified Razorpay payments, and download PDF receipts."
+            icon={<Receipt className="h-5 w-5" />}
+            title="No invoices created yet"
+            description="Create rupee invoices with optional GST, attach supporting bills or receipts, and download clean PDF copies for your clients."
             actionLabel={canWrite ? 'Create invoice' : undefined}
             onAction={canWrite ? openCreateInvoice : undefined}
           />
         ) : (
-          <div className="overflow-x-auto rounded-md border border-[#DDD9CE] dark:border-[#27344E]">
+          <div className={tableWrapClass}>
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="border-b border-[#DDD9CE] dark:border-[#27344E] bg-[#F3F1EC]/70 dark:bg-[#1B2740]/60 text-xs font-medium text-[#52607A] dark:text-[#9AA7BE]">
+              <thead className={tableHeadClass}>
                 <tr>
                   <th className="px-4 py-2.5">Invoice</th>
                   <th className="px-4 py-2.5">Client</th>
@@ -337,27 +345,29 @@ export function TransactionsView({
                   <th className="px-4 py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DDD9CE] dark:divide-[#27344E]">
+              <tbody>
                 {invoices.map((inv) => {
                   const client = inv.contact_id ? contactMap.get(inv.contact_id) ?? null : null;
                   return (
-                    <tr key={inv.id} className="hover:bg-[#FAF9F5] dark:hover:bg-[#1B2740]/40">
+                    <tr key={inv.id} className={tableRowClass}>
                       <td className="px-4 py-3">
-                        <p className="font-mono text-xs font-medium text-[#14213D] dark:text-[#E8EDF5]">
+                        <p className="font-mono text-xs font-medium text-[#14213D] dark:text-[#E9EEF6]">
                           {inv.invoice_number}
                         </p>
-                        <p className="text-[11px] text-[#52607A] dark:text-[#9AA7BE]">
-                          Issued {formatDate(inv.issue_date)}
-                          {inv.gst_enabled ? ` · GST (${inv.gst_type === 'intra_state' ? 'CGST+SGST' : 'IGST'})` : ''}
+                        <p className="text-[11px] text-[#4F5E78] dark:text-[#9AA8C0]">
+                          Issued <span className="tabular-nums">{formatDate(inv.issue_date)}</span>
+                          {inv.gst_enabled
+                            ? ` · GST (${inv.gst_type === 'intra_state' ? 'CGST+SGST' : 'IGST'})`
+                            : ''}
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#14213D] dark:text-[#E8EDF5]">
+                      <td className="px-4 py-3 text-xs text-[#14213D] dark:text-[#E9EEF6]">
                         {client ? client.name : '—'}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-[#52607A] dark:text-[#9AA7BE]">
+                      <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
                         {formatDate(inv.due_date)}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-xs font-medium tabular-nums text-[#14213D] dark:text-[#E8EDF5]">
+                      <td className="px-4 py-3 text-right font-mono text-xs font-medium tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
                         {formatINR(Number(inv.total_amount))}
                       </td>
                       <td className="px-4 py-3">
@@ -365,50 +375,49 @@ export function TransactionsView({
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-3 text-xs">
-                          {inv.status !== 'paid' && inv.status !== 'refunded' && (
-                            razorpayReady ? (
+                          {inv.status !== 'paid' && inv.status !== 'refunded' &&
+                            (razorpayReady ? (
                               <button
                                 type="button"
                                 onClick={() => handlePayInvoice(inv)}
-                                className="inline-flex items-center gap-1 font-medium text-[#2F6652] dark:text-[#4F9B7F] hover:underline"
+                                className="inline-flex items-center gap-1 font-medium text-[#2C6550] dark:text-[#56A789] hover:underline"
                               >
                                 <CreditCard className="h-3.5 w-3.5" />
-                                Pay
+                                <span>Pay</span>
                               </button>
                             ) : (
                               <span
-                                className="inline-flex items-center gap-1 text-[#7D899E] dark:text-[#667691]"
-                                title="Connect Razorpay test keys to enable online payment"
+                                className="inline-flex items-center gap-1 text-[#778399] dark:text-[#6D7C97]"
+                                title="Connect Razorpay to accept online payment"
                               >
                                 <CreditCard className="h-3.5 w-3.5" />
-                                Awaiting Razorpay
+                                <span>Payments paused</span>
                               </span>
-                            )
-                          )}
+                            ))}
                           <button
                             type="button"
                             onClick={() =>
                               workspace.business &&
                               downloadInvoicePDF(inv, workspace.business, client)
                             }
-                            className="inline-flex items-center gap-1 text-[#14213D] dark:text-[#E8EDF5] hover:underline"
+                            className="inline-flex items-center gap-1 font-medium text-[#14213D] dark:text-[#E9EEF6] hover:underline"
                           >
                             <FileText className="h-3.5 w-3.5" />
-                            PDF
+                            <span>PDF</span>
                           </button>
                           {inv.attachment_path ? (
                             <button
                               type="button"
                               onClick={() => handleOpenAttachment(inv.id)}
-                              className="inline-flex items-center gap-1 text-[#52607A] dark:text-[#9AA7BE] hover:underline"
-                              title={inv.attachment_name || 'Download attachment'}
+                              className="inline-flex items-center gap-1 text-[#4F5E78] dark:text-[#9AA8C0] hover:underline"
+                              title={inv.attachment_name || 'Open file'}
                             >
                               <Paperclip className="h-3.5 w-3.5" />
-                              File
+                              <span>File</span>
                             </button>
                           ) : (
                             canWrite && (
-                              <label className="inline-flex items-center gap-1 cursor-pointer text-[#52607A] dark:text-[#9AA7BE] hover:text-[#14213D] dark:hover:text-[#E8EDF5]">
+                              <label className="inline-flex items-center gap-1 cursor-pointer text-[#4F5E78] dark:text-[#9AA8C0] hover:text-[#14213D] dark:hover:text-[#E9EEF6]">
                                 <Paperclip className="h-3.5 w-3.5" />
                                 <span>Attach</span>
                                 <input
@@ -434,38 +443,39 @@ export function TransactionsView({
         )
       ) : transactions.length === 0 ? (
         <EmptyState
-          title="No confirmed payments yet"
-          description="Razorpay invoice payments, refunds, and subscription charges appear here automatically once verified by the server webhook."
+          icon={<CreditCard className="h-5 w-5" />}
+          title="No payments recorded yet"
+          description="Confirmed invoice payments, refunds, and plan charges will show up here automatically once online payments are active."
         />
       ) : (
-        <div className="overflow-x-auto rounded-md border border-[#DDD9CE] dark:border-[#27344E]">
+        <div className={tableWrapClass}>
           <table className="w-full min-w-[740px] text-left text-sm">
-            <thead className="border-b border-[#DDD9CE] dark:border-[#27344E] bg-[#F3F1EC]/70 dark:bg-[#1B2740]/60 text-xs font-medium text-[#52607A] dark:text-[#9AA7BE]">
+            <thead className={tableHeadClass}>
               <tr>
                 <th className="px-4 py-2.5">Date</th>
                 <th className="px-4 py-2.5">Description</th>
                 <th className="px-4 py-2.5">Method</th>
-                <th className="px-4 py-2.5">Payment ref</th>
+                <th className="px-4 py-2.5">Reference</th>
                 <th className="px-4 py-2.5 text-right">Amount</th>
                 <th className="px-4 py-2.5">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DDD9CE] dark:divide-[#27344E]">
+            <tbody>
               {transactions.map((tx) => (
-                <tr key={tx.id}>
-                  <td className="px-4 py-3 font-mono text-xs text-[#52607A] dark:text-[#9AA7BE] whitespace-nowrap">
+                <tr key={tx.id} className={tableRowClass}>
+                  <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#4F5E78] dark:text-[#9AA8C0] whitespace-nowrap">
                     {formatDateTime(tx.recorded_at)}
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#14213D] dark:text-[#E8EDF5]">
+                  <td className="px-4 py-3 text-xs text-[#14213D] dark:text-[#E9EEF6]">
                     {tx.description || tx.kind}
                   </td>
-                  <td className="px-4 py-3 text-xs capitalize text-[#52607A] dark:text-[#9AA7BE]">
+                  <td className="px-4 py-3 text-xs capitalize text-[#4F5E78] dark:text-[#9AA8C0]">
                     {tx.method || '—'}
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-[#52607A] dark:text-[#9AA7BE]">
+                  <td className="px-4 py-3 font-mono text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
                     {tx.razorpay_payment_id || '—'}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs font-medium tabular-nums text-[#14213D] dark:text-[#E8EDF5]">
+                  <td className="px-4 py-3 text-right font-mono text-xs font-medium tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
                     {formatINR(Number(tx.amount))}
                   </td>
                   <td className="px-4 py-3">
@@ -482,7 +492,7 @@ export function TransactionsView({
       <Modal
         open={modalOpen}
         title="Create invoice (INR)"
-        description="Totals and GST taxes are recalculated authoritatively on the server."
+        description="Subtotals and GST amounts are double-checked automatically when saved."
         maxWidth="max-w-2xl"
         onClose={() => setModalOpen(false)}
       >
@@ -521,7 +531,7 @@ export function TransactionsView({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Client / contact</label>
+              <label className={labelClass}>Client</label>
               <select
                 value={contactId}
                 onChange={(e) => {
@@ -540,13 +550,13 @@ export function TransactionsView({
                 ))}
               </select>
             </div>
-            <div className="flex items-end gap-4 pb-2">
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#14213D] dark:text-[#E8EDF5]">
+            <div className="flex flex-wrap items-end gap-3 pb-1.5">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#14213D] dark:text-[#E9EEF6]">
                 <input
                   type="checkbox"
                   checked={gstEnabled}
                   onChange={(e) => setGstEnabled(e.target.checked)}
-                  className="accent-[#2F6652]"
+                  className="accent-[#2C6550]"
                 />
                 Include GST
               </label>
@@ -556,8 +566,8 @@ export function TransactionsView({
                   onChange={(e) => setGstType(e.target.value as GstType)}
                   className={`${inputClass} w-auto py-1 text-xs`}
                 >
-                  <option value="intra_state">Intra-state (CGST + SGST)</option>
-                  <option value="inter_state">Inter-state (IGST)</option>
+                  <option value="intra_state">Same state (CGST + SGST)</option>
+                  <option value="inter_state">Different state (IGST)</option>
                 </select>
               )}
             </div>
@@ -566,7 +576,7 @@ export function TransactionsView({
           {gstEnabled && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className={labelClass}>Seller GSTIN</label>
+                <label className={labelClass}>Your GST number</label>
                 <input
                   value={sellerGstin}
                   onChange={(e) => setSellerGstin(e.target.value.toUpperCase())}
@@ -575,7 +585,7 @@ export function TransactionsView({
                 />
               </div>
               <div>
-                <label className={labelClass}>Buyer GSTIN</label>
+                <label className={labelClass}>Client GST number</label>
                 <input
                   value={buyerGstin}
                   onChange={(e) => setBuyerGstin(e.target.value.toUpperCase())}
@@ -586,9 +596,9 @@ export function TransactionsView({
             </div>
           )}
 
-          <div className="border-t border-[#DDD9CE] dark:border-[#27344E] pt-3">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#14213D] dark:text-[#E8EDF5]">
+          <div className="border-t border-[#E9E3D6] dark:border-[#1E293F] pt-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#14213D] dark:text-[#E9EEF6]">
                 Line items
               </span>
               <button
@@ -599,7 +609,7 @@ export function TransactionsView({
                     { description: '', hsn_sac: '', quantity: 1, unit_price: 0, gst_rate: 18 },
                   ])
                 }
-                className="text-xs font-medium text-[#2F6652] dark:text-[#4F9B7F] hover:underline"
+                className="text-xs font-medium text-[#2C6550] dark:text-[#56A789] hover:underline"
               >
                 + Add line
               </button>
@@ -607,14 +617,16 @@ export function TransactionsView({
 
             <div className="space-y-2">
               {items.map((item, idx) => (
-                <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                <div key={idx} className="grid grid-cols-12 items-center gap-2">
                   <input
                     required
-                    placeholder="Description"
+                    placeholder="Item or service"
                     value={item.description}
                     onChange={(e) =>
                       setItems((prev) =>
-                        prev.map((it, i) => (i === idx ? { ...it, description: e.target.value } : it))
+                        prev.map((it, i) =>
+                          i === idx ? { ...it, description: e.target.value } : it
+                        )
                       )
                     }
                     className={`${inputClass} col-span-5 text-xs`}
@@ -643,7 +655,7 @@ export function TransactionsView({
                         )
                       )
                     }
-                    className={`${inputClass} col-span-1 font-mono text-xs px-2`}
+                    className={`${inputClass} col-span-1 px-2 font-mono text-xs tabular-nums`}
                   />
                   <input
                     type="number"
@@ -659,7 +671,7 @@ export function TransactionsView({
                         )
                       )
                     }
-                    className={`${inputClass} col-span-2 font-mono text-xs`}
+                    className={`${inputClass} col-span-2 font-mono text-xs tabular-nums`}
                   />
                   {gstEnabled ? (
                     <select
@@ -671,7 +683,7 @@ export function TransactionsView({
                           )
                         )
                       }
-                      className={`${inputClass} col-span-1 px-1 text-xs font-mono`}
+                      className={`${inputClass} col-span-1 px-1 font-mono text-xs`}
                     >
                       {[0, 5, 12, 18, 28].map((r) => (
                         <option key={r} value={r}>
@@ -686,8 +698,8 @@ export function TransactionsView({
                     type="button"
                     disabled={items.length === 1}
                     onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
-                    className="col-span-1 flex justify-center text-[#7D899E] hover:text-[#B42318] disabled:opacity-30"
-                    aria-label="Remove line"
+                    className="col-span-1 flex justify-center text-[#778399] hover:text-[#AD2A1E] disabled:opacity-30"
+                    aria-label="Remove line item"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -696,42 +708,51 @@ export function TransactionsView({
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1 border-t border-[#DDD9CE] dark:border-[#27344E] pt-3 text-xs font-mono tabular-nums">
-            <div className="flex w-56 justify-between text-[#52607A] dark:text-[#9AA7BE]">
+          <div className="flex flex-col items-end gap-1 border-t border-[#E9E3D6] dark:border-[#1E293F] pt-3 font-mono text-xs tabular-nums">
+            <div className="flex w-56 justify-between text-[#4F5E78] dark:text-[#9AA8C0]">
               <span>Subtotal</span>
               <span>{formatINR(previewTotals.subtotal)}</span>
             </div>
             {gstEnabled && gstType === 'intra_state' && (
               <>
-                <div className="flex w-56 justify-between text-[#52607A] dark:text-[#9AA7BE]">
+                <div className="flex w-56 justify-between text-[#4F5E78] dark:text-[#9AA8C0]">
                   <span>CGST</span>
                   <span>{formatINR(previewTotals.cgst_amount)}</span>
                 </div>
-                <div className="flex w-56 justify-between text-[#52607A] dark:text-[#9AA7BE]">
+                <div className="flex w-56 justify-between text-[#4F5E78] dark:text-[#9AA8C0]">
                   <span>SGST</span>
                   <span>{formatINR(previewTotals.sgst_amount)}</span>
                 </div>
               </>
             )}
             {gstEnabled && gstType === 'inter_state' && (
-              <div className="flex w-56 justify-between text-[#52607A] dark:text-[#9AA7BE]">
+              <div className="flex w-56 justify-between text-[#4F5E78] dark:text-[#9AA8C0]">
                 <span>IGST</span>
                 <span>{formatINR(previewTotals.igst_amount)}</span>
               </div>
             )}
-            <div className="flex w-56 justify-between border-t border-[#DDD9CE] dark:border-[#27344E] pt-1.5 text-sm font-semibold text-[#14213D] dark:text-[#E8EDF5]">
+            <div className="flex w-56 justify-between border-t border-[#DDD6C7] dark:border-[#26324A] pt-1.5 text-sm font-semibold text-[#14213D] dark:text-[#E9EEF6]">
               <span>Total</span>
               <span>{formatINR(previewTotals.total_amount)}</span>
             </div>
           </div>
 
           <div>
-            <label className={labelClass}>Notes / payment terms</label>
-            <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} />
+            <label className={labelClass}>Notes or payment terms</label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className={inputClass}
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setModalOpen(false)} className={secondaryButtonClass}>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className={secondaryButtonClass}
+            >
               Cancel
             </button>
             <button type="submit" disabled={saving} className={primaryButtonClass}>

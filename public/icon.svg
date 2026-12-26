@@ -1,9 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="96" fill="#14213D"/>
-  <!-- Stylized folder tab + ledger sheet emblem -->
-  <path d="M116 146C116 130.536 128.536 118 144 118H222L252 152H368C383.464 152 396 164.536 396 180V366C396 381.464 383.464 394 368 394H144C128.536 394 116 381.464 116 366V146Z" fill="#FAF9F5"/>
-  <rect x="160" y="216" width="192" height="18" rx="4" fill="#14213D" opacity="0.88"/>
-  <rect x="160" y="264" width="132" height="16" rx="4" fill="#2F6652"/>
-  <rect x="160" y="310" width="160" height="16" rx="4" fill="#14213D" opacity="0.32"/>
-  <circle cx="332" cy="272" r="20" fill="#2F6652"/>
+  <rect width="512" height="512" rx="108" fill="#14213D"/>
+  <!-- Three stacked folder tabs forming the letter "O" -->
+  <!-- Layer 3 (Bottom-back cream paper folder tab) -->
+  <path d="M126 124C126 106 140 92 158 92H238C250 92 260 98 266 108L276 124H354C372 124 386 138 386 156V364C386 382 372 396 354 396H158C140 396 126 382 126 364V124Z" fill="#E8E1D3"/>
+  <!-- Layer 2 (Middle muted sage-green folder tab) -->
+  <path d="M108 158C108 140 122 126 140 126H226C238 126 248 132 254 142L264 158H372C390 158 404 172 404 190V378C404 396 390 410 372 410H140C122 410 108 396 108 378V158Z" fill="#2C6550"/>
+  <!-- Layer 1 (Front warm paper folder tab) -->
+  <path d="M90 192C90 174 104 160 122 160H214C226 160 236 166 242 176L252 192H390C408 192 422 206 422 224V392C422 410 408 424 390 424H122C104 424 90 410 90 392V192Z" fill="#F8F5EE"/>
+  <!-- Counter-form cutout forming a crisp geometric "O" -->
+  <rect x="172" y="232" width="168" height="122" rx="61" fill="#14213D"/>
 </svg>
