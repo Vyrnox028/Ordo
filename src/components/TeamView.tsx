@@ -290,15 +290,15 @@ export function TeamView({
                 {members.map((m) => (
                   <tr key={m.id} className={tableRowClass}>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-[#14213D] dark:text-[#E9EEF6]">{m.full_name}</p>
-                      <p className="text-xs text-[#4F5E78] dark:text-[#9AA8C0]">{m.email}</p>
+                      <p className="font-medium text-[var(--ink)]">{m.full_name}</p>
+                      <p className="text-xs text-[var(--ink-muted)]">{m.email}</p>
                     </td>
                     <td className="px-4 py-3">
                       {canManage && m.id !== workspace.user?.id ? (
                         <select
                           value={m.role_id}
                           onChange={(e) => handleMemberUpdate(m.id, { role_id: e.target.value })}
-                          className="rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#0D1422] px-2 py-1 text-xs focus:border-[#2C6550] focus:outline-none"
+                          className="rounded-md border border-[var(--border)] bg-[var(--surface)] dark:bg-[var(--bg)] px-2 py-1 text-xs focus:border-[var(--accent)] focus:outline-none"
                         >
                           {roles.map((r) => (
                             <option key={r.id} value={r.id}>
@@ -307,7 +307,7 @@ export function TeamView({
                           ))}
                         </select>
                       ) : (
-                        <span className="text-xs font-medium text-[#14213D] dark:text-[#E9EEF6]">
+                        <span className="text-xs font-medium text-[var(--ink)]">
                           {m.role?.name || 'Member'}
                         </span>
                       )}
@@ -323,14 +323,14 @@ export function TeamView({
                                 status: m.status === 'active' ? 'disabled' : 'active',
                               })
                             }
-                            className="text-xs text-[#4F5E78] dark:text-[#9AA8C0] underline hover:text-[#14213D] dark:hover:text-[#E9EEF6]"
+                            className="text-xs text-[var(--ink-muted)] underline hover:text-[var(--ink)]"
                           >
                             {m.status === 'active' ? 'Disable' : 'Restore'}
                           </button>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
+                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[var(--ink-muted)]">
                       {formatDateTime(m.created_at)}
                     </td>
                   </tr>
@@ -340,23 +340,23 @@ export function TeamView({
           </div>
 
           <section>
-            <h2 className="border-b border-[#DDD6C7] dark:border-[#26324A] pb-2 text-sm font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+            <h2 className="border-b border-[var(--border)] pb-2 text-sm font-semibold text-[var(--ink)]">
               Waiting invitations
             </h2>
             {invites.length === 0 ? (
-              <p className="py-5 text-sm text-[#4F5E78] dark:text-[#9AA8C0]">
+              <p className="py-5 text-sm text-[var(--ink-muted)]">
                 No pending invitations right now.
               </p>
             ) : (
-              <div className="divide-y divide-[#E9E3D6] dark:divide-[#1E293F]">
+              <div className="divide-y divide-[var(--border-subtle)]">
                 {invites.map((inv) => (
                   <div
                     key={inv.id}
                     className="flex flex-wrap items-center justify-between gap-4 py-3 text-sm"
                   >
                     <div>
-                      <p className="font-medium text-[#14213D] dark:text-[#E9EEF6]">{inv.email}</p>
-                      <p className="text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                      <p className="font-medium text-[var(--ink)]">{inv.email}</p>
+                      <p className="text-xs text-[var(--ink-muted)]">
                         {inv.role?.name || 'Member'} · Expires{' '}
                         <span className="tabular-nums">{formatDateTime(inv.expires_at)}</span>
                       </p>
@@ -365,7 +365,7 @@ export function TeamView({
                       <button
                         type="button"
                         onClick={() => handleRevokeInvite(inv.id)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#AD2A1E] dark:text-[#F07167] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-400 hover:underline"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>Cancel</span>
@@ -403,7 +403,7 @@ export function TeamView({
               <tbody>
                 {(Object.keys(PERMISSION_LABELS) as Array<keyof RolePermissions>).map((key) => (
                   <tr key={key} className={tableRowClass}>
-                    <td className="px-4 py-2.5 text-[#14213D] dark:text-[#E9EEF6]">
+                    <td className="px-4 py-2.5 text-[var(--ink)]">
                       {PERMISSION_LABELS[key]}
                     </td>
                     {roles.map((r) => (
@@ -413,7 +413,7 @@ export function TeamView({
                           checked={Boolean(r.permissions[key])}
                           disabled={r.is_system || !canManage || !hasCustomPerms}
                           onChange={() => handleToggleRolePerm(r, key)}
-                          className="accent-[#2C6550] disabled:opacity-45"
+                          className="accent-[#10B981] disabled:opacity-45"
                         />
                       </td>
                     ))}
@@ -451,16 +451,16 @@ export function TeamView({
             <tbody>
               {logs.map((log) => (
                 <tr key={log.id} className={tableRowClass}>
-                  <td className="px-4 py-2.5 font-mono tabular-nums text-[#4F5E78] dark:text-[#9AA8C0] whitespace-nowrap">
+                  <td className="px-4 py-2.5 font-mono tabular-nums text-[var(--ink-muted)] whitespace-nowrap">
                     {formatDateTime(log.created_at)}
                   </td>
-                  <td className="px-4 py-2.5 font-medium text-[#14213D] dark:text-[#E9EEF6]">
+                  <td className="px-4 py-2.5 font-medium text-[var(--ink)]">
                     {log.actor_name || 'Ordo'}
                   </td>
-                  <td className="px-4 py-2.5 text-[#14213D] dark:text-[#E9EEF6]">
+                  <td className="px-4 py-2.5 text-[var(--ink)]">
                     {formatActivityAction(log.action)}
                   </td>
-                  <td className="px-4 py-2.5 text-[#4F5E78] dark:text-[#9AA8C0] capitalize">
+                  <td className="px-4 py-2.5 text-[var(--ink-muted)] capitalize">
                     {log.entity_type.replaceAll('_', ' ')}
                   </td>
                 </tr>
@@ -504,12 +504,12 @@ export function TeamView({
             </select>
           </div>
           {createdToken && (
-            <div className="rounded-md border border-[#2C6550]/35 bg-[#EBF4F0] dark:border-[#56A789]/35 dark:bg-[#142B24] p-3">
-              <p className="text-xs font-medium text-[#1C4D3B] dark:text-[#86E0BE]">
+            <div className="rounded-md border border-emerald-500/40 bg-[var(--accent-soft)] p-3">
+              <p className="text-xs font-medium text-[var(--accent-text)]">
                 Share this invite code so they can join your workspace:
               </p>
               <div className="mt-2 flex items-center gap-2">
-                <code className="flex-1 truncate font-mono text-xs text-[#14213D] dark:text-[#E9EEF6]">
+                <code className="flex-1 truncate font-mono text-xs text-[var(--ink)]">
                   {createdToken}
                 </code>
                 <button
@@ -566,14 +566,14 @@ export function TeamView({
               className={inputClass}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs text-[#14213D] dark:text-[#E9EEF6]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs text-[var(--ink)]">
             {(Object.keys(PERMISSION_LABELS) as Array<keyof RolePermissions>).map((k) => (
               <label key={k} className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={rolePerms[k]}
                   onChange={(e) => setRolePerms((p) => ({ ...p, [k]: e.target.checked }))}
-                  className="accent-[#2C6550]"
+                  className="accent-[#10B981]"
                 />
                 <span>{PERMISSION_LABELS[k]}</span>
               </label>

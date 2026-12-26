@@ -16,14 +16,14 @@ export function ToastContainer({
 }) {
   if (toasts.length === 0) return null;
   return (
-    <div className="fixed bottom-20 right-4 z-[60] flex max-w-sm flex-col gap-2 lg:bottom-5 lg:right-5">
+    <div className="fixed bottom-20 right-4 z-[60] flex max-w-[calc(100vw-2rem)] sm:max-w-sm flex-col gap-2 lg:bottom-5 lg:right-5">
       {toasts.map((t) => {
         const toneClasses =
           t.tone === 'error'
-            ? 'border-[#AD2A1E]/30 bg-[#FEF3F2] text-[#8E2218] dark:border-[#F07167]/35 dark:bg-[#2A1615] dark:text-[#FCA5A5]'
+            ? 'border-rose-500/35 bg-rose-50 text-rose-800 dark:border-rose-400/35 dark:bg-[#2A1619] dark:text-rose-200'
             : t.tone === 'success'
-            ? 'border-[#2C6550]/35 bg-[#EBF4F0] text-[#1C4D3B] dark:border-[#56A789]/40 dark:bg-[#142B24] dark:text-[#86E0BE]'
-            : 'border-[#DDD6C7] bg-[#FFFEFB] text-[#14213D] dark:border-[#26324A] dark:bg-[#141D2F] dark:text-[#E9EEF6]';
+            ? 'border-emerald-500/35 bg-emerald-50 text-emerald-900 dark:border-emerald-400/35 dark:bg-[#0E261E] dark:text-emerald-200'
+            : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]';
         return (
           <div
             key={t.id}
@@ -58,18 +58,18 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4 border-b border-[#DDD6C7] dark:border-[#26324A] pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {meta && (
-          <p className="text-xs font-medium text-[#4F5E78] dark:text-[#9AA8C0]">
+          <p className="text-xs font-medium text-[var(--ink-muted)]">
             {meta}
           </p>
         )}
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#14213D] dark:text-[#E9EEF6]">
+        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--ink)]">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-1 text-sm text-[#4F5E78] dark:text-[#9AA8C0]">{subtitle}</p>
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">{subtitle}</p>
         )}
       </div>
       {actions && (
@@ -91,7 +91,7 @@ export function FolderTabs<T extends string>({
   rightSlot?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[#DDD6C7] dark:border-[#26324A]">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--border)]">
       <div
         role="tablist"
         className="no-scrollbar flex items-end gap-1 overflow-x-auto -mb-px"
@@ -107,8 +107,8 @@ export function FolderTabs<T extends string>({
               onClick={() => onChange(tab.id)}
               className={`relative whitespace-nowrap shrink-0 rounded-t-md border px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors duration-150 ${
                 active
-                  ? 'z-10 border-[#DDD6C7] dark:border-[#26324A] border-b-[#FFFEFB] dark:border-b-[#141D2F] bg-[#FFFEFB] dark:bg-[#141D2F] text-[#14213D] dark:text-[#E9EEF6]'
-                  : 'border-transparent bg-[#F0ECE1]/70 dark:bg-[#19243A]/60 text-[#4F5E78] dark:text-[#9AA8C0] hover:bg-[#F0ECE1] dark:hover:bg-[#19243A] hover:text-[#14213D] dark:hover:text-[#E9EEF6]'
+                  ? 'z-10 border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] text-[var(--ink)]'
+                  : 'border-transparent bg-[var(--surface-sunken)]/70 text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)]'
               }`}
             >
               <span>{tab.label}</span>
@@ -116,8 +116,8 @@ export function FolderTabs<T extends string>({
                 <span
                   className={`ml-1.5 font-mono text-[11px] tabular-nums ${
                     active
-                      ? 'text-[#2C6550] dark:text-[#56A789]'
-                      : 'text-[#778399] dark:text-[#6D7C97]'
+                      ? 'text-[var(--accent-text)]'
+                      : 'text-[var(--ink-muted)] opacity-75'
                   }`}
                 >
                   {tab.count}
@@ -147,17 +147,17 @@ export function StatCard({
 }) {
   const hintColor =
     tone === 'danger'
-      ? 'text-[#AD2A1E] dark:text-[#F07167]'
+      ? 'text-rose-700 dark:text-rose-400'
       : tone === 'warning'
-      ? 'text-[#9A5B06] dark:text-[#E5B24D]'
+      ? 'text-amber-700 dark:text-amber-400'
       : tone === 'accent'
-      ? 'text-[#2C6550] dark:text-[#56A789]'
-      : 'text-[#4F5E78] dark:text-[#9AA8C0]';
+      ? 'text-[var(--accent-text)]'
+      : 'text-[var(--ink-muted)]';
 
   const content = (
     <>
-      <p className="text-xs font-medium text-[#4F5E78] dark:text-[#9AA8C0]">{label}</p>
-      <p className="mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
+      <p className="text-xs font-medium text-[var(--ink-muted)]">{label}</p>
+      <p className="mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[var(--ink)]">
         {value}
       </p>
       <p className={`mt-1 text-xs ${hintColor}`}>{hint}</p>
@@ -169,7 +169,7 @@ export function StatCard({
       <button
         type="button"
         onClick={onClick}
-        className="w-full p-5 text-left transition-colors duration-150 hover:bg-[#F8F5EE]/90 dark:hover:bg-[#19243A]/70"
+        className="w-full p-5 text-left transition-colors duration-150 hover:bg-[var(--surface-sunken)]/75"
       >
         {content}
       </button>
@@ -197,24 +197,24 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D1422]/55 p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040811]/70 backdrop-blur-[2px] p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} my-auto rounded-lg border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#141D2F] shadow-lg`}
+        className={`w-full ${maxWidth} my-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-2xl`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/70 dark:bg-[#19243A]/50 px-5 py-4 rounded-t-lg">
-          <div>
-            <h2 className="text-base font-semibold text-[#14213D] dark:text-[#E9EEF6]">{title}</h2>
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface-sunken)]/70 px-5 py-4 rounded-t-lg">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-[var(--ink)]">{title}</h2>
             {description && (
-              <p className="mt-0.5 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">{description}</p>
+              <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{description}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[#4F5E78] hover:bg-[#F0ECE1] hover:text-[#14213D] dark:text-[#9AA8C0] dark:hover:bg-[#19243A] dark:hover:text-[#E9EEF6]"
+            className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)] shrink-0"
             aria-label="Close window"
           >
             <X className="h-4 w-4" />
@@ -242,24 +242,24 @@ export function Drawer({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#0D1422]/45"
+      className="fixed inset-0 z-50 flex justify-end bg-[#040811]/60 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
     >
-      <div className="flex h-full w-full max-w-md flex-col border-l border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#141D2F] shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/70 dark:bg-[#19243A]/50 px-5 py-4">
+      <div className="flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface-sunken)]/70 px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+            <h2 className="truncate text-base font-semibold text-[var(--ink)]">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 truncate text-xs text-[#4F5E78] dark:text-[#9AA8C0]">{subtitle}</p>
+              <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[#4F5E78] hover:bg-[#F0ECE1] dark:text-[#9AA8C0] dark:hover:bg-[#19243A]"
+            className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)] shrink-0"
             aria-label="Close panel"
           >
             <X className="h-4 w-4" />
@@ -289,14 +289,14 @@ export function EmptyState({
   onSecondary?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-[#CFC6B3] dark:border-[#2C3A57] bg-[#F8F5EE]/65 dark:bg-[#0D1422]/45 px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-[var(--border)] bg-[var(--surface-sunken)]/55 px-6 py-12 text-center">
       {icon && (
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#141D2F] text-[#2C6550] dark:text-[#56A789]">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--accent-text)]">
           {icon}
         </div>
       )}
-      <h3 className="text-sm font-semibold text-[#14213D] dark:text-[#E9EEF6]">{title}</h3>
-      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#4F5E78] dark:text-[#9AA8C0]">
+      <h3 className="text-sm font-semibold text-[var(--ink)]">{title}</h3>
+      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
         {description}
       </p>
       {(actionLabel || secondaryLabel) && (
@@ -327,12 +327,12 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-md border border-[#AD2A1E]/25 bg-[#FEF3F2]/75 dark:border-[#F07167]/30 dark:bg-[#2A1615]/55 px-6 py-10 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-[#AD2A1E]/25 dark:border-[#F07167]/30 bg-[#FFFEFB] dark:bg-[#141D2F] text-[#AD2A1E] dark:text-[#F07167]">
+    <div className="flex flex-col items-center justify-center rounded-md border border-rose-500/30 bg-rose-500/5 px-6 py-10 text-center">
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-rose-500/30 bg-[var(--surface)] text-rose-600 dark:text-rose-400">
         <AlertCircle className="h-4 w-4" />
       </div>
-      <h3 className="text-sm font-semibold text-[#14213D] dark:text-[#E9EEF6]">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-[#4F5E78] dark:text-[#FCA5A5]/90">{message}</p>
+      <h3 className="text-sm font-semibold text-[var(--ink)]">{title}</h3>
+      <p className="mt-1 max-w-md text-sm text-[var(--ink-muted)] dark:text-rose-200/90">{message}</p>
       {onRetry && (
         <button type="button" onClick={onRetry} className={`${secondaryButtonClass} mt-4`}>
           <RefreshCw className="h-3.5 w-3.5" />
@@ -355,15 +355,15 @@ export function PlanGateBanner({
   onUpgrade: () => void;
 }) {
   return (
-    <div className="rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F0ECE1]/55 dark:bg-[#19243A]/55 px-6 py-12 text-center">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#141D2F] text-[#14213D] dark:text-[#E9EEF6]">
+    <div className="rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/60 px-6 py-12 text-center">
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]">
         <Lock className="h-4 w-4" />
       </div>
-      <h3 className="mt-4 text-base font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+      <h3 className="mt-4 text-base font-semibold text-[var(--ink)]">
         {featureName} is part of the {requiredPlan} plan
       </h3>
-      <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#4F5E78] dark:text-[#9AA8C0]">
-        You are currently using the <strong>{currentPlan}</strong> plan. Upgrade when you are ready to unlock {featureName.toLowerCase()} for your business.
+      <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
+        You are currently using the <strong className="text-[var(--ink)]">{currentPlan}</strong> plan. Upgrade when you are ready to unlock {featureName.toLowerCase()} for your business.
       </p>
       <button type="button" onClick={onUpgrade} className={`${primaryButtonClass} mt-5`}>
         Compare plans
@@ -376,12 +376,12 @@ export function StatusText({ status }: { status: string }) {
   const s = status.toLowerCase();
   const color =
     s === 'paid' || s === 'active' || s === 'won' || s === 'done' || s === 'sent'
-      ? 'text-[#1D6A4C] dark:text-[#56B892]'
+      ? 'text-emerald-700 dark:text-emerald-400'
       : s === 'pending' || s === 'proposal' || s === 'in_progress' || s === 'high' || s === 'qualified'
-      ? 'text-[#9A5B06] dark:text-[#E5B24D]'
-      : s === 'failed' || s === 'lost' || s === 'halted' || s === 'urgent'
-      ? 'text-[#AD2A1E] dark:text-[#F07167]'
-      : 'text-[#4F5E78] dark:text-[#9AA8C0]';
+      ? 'text-amber-700 dark:text-amber-400'
+      : s === 'failed' || s === 'lost' || s === 'halted' || s === 'urgent' || s === 'refunded'
+      ? 'text-rose-700 dark:text-rose-400'
+      : 'text-[var(--ink-muted)]';
 
   const labelMap: Record<string, string> = {
     in_progress: 'In progress',
@@ -405,7 +405,7 @@ export function LoadingRows({ rows = 4 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-10 w-full animate-pulse rounded-md border border-[#E9E3D6] dark:border-[#1E293F] bg-[#F0ECE1]/70 dark:bg-[#19243A]/70"
+          className="h-10 w-full animate-pulse rounded-md border border-[var(--border-subtle)] bg-[var(--surface-sunken)]/80"
         />
       ))}
     </div>
@@ -420,12 +420,12 @@ export function LoadingStatGrid({ count = 4 }: { count?: number }) {
       ? 'lg:grid-cols-3'
       : 'lg:grid-cols-4';
   return (
-    <div className={`grid grid-cols-1 gap-px sm:grid-cols-2 ${colsClass} rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#DDD6C7] dark:bg-[#26324A] overflow-hidden`}>
+    <div className={`grid grid-cols-1 gap-px sm:grid-cols-2 ${colsClass} rounded-md border border-[var(--border)] bg-[var(--border)] overflow-hidden`}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="bg-[#FFFEFB] dark:bg-[#141D2F] p-5 space-y-2.5">
-          <div className="h-3 w-24 animate-pulse rounded bg-[#F0ECE1] dark:bg-[#19243A]" />
-          <div className="h-7 w-32 animate-pulse rounded bg-[#F0ECE1] dark:bg-[#19243A]" />
-          <div className="h-3 w-28 animate-pulse rounded bg-[#F0ECE1] dark:bg-[#19243A]" />
+        <div key={i} className="bg-[var(--surface)] p-5 space-y-2.5">
+          <div className="h-3 w-24 animate-pulse rounded bg-[var(--surface-sunken)]" />
+          <div className="h-7 w-32 animate-pulse rounded bg-[var(--surface-sunken)]" />
+          <div className="h-3 w-28 animate-pulse rounded bg-[var(--surface-sunken)]" />
         </div>
       ))}
     </div>
@@ -433,25 +433,25 @@ export function LoadingStatGrid({ count = 4 }: { count?: number }) {
 }
 
 export const inputClass =
-  'w-full rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#0D1422] px-3 py-2 text-sm text-[#14213D] dark:text-[#E9EEF6] placeholder:text-[#778399] dark:placeholder:text-[#6D7C97] focus:border-[#2C6550] dark:focus:border-[#56A789] focus:outline-none transition-colors duration-150';
+  'w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]/40 transition-colors duration-150';
 
 export const labelClass =
-  'block text-xs font-medium text-[#4F5E78] dark:text-[#9AA8C0] mb-1.5';
+  'block text-xs font-medium text-[var(--ink-muted)] mb-1.5';
 
 export const primaryButtonClass =
-  'inline-flex items-center justify-center gap-1.5 rounded-md bg-[#2C6550] dark:bg-[#4E9F81] px-4 py-2 text-sm font-medium text-white dark:text-[#0B1612] hover:opacity-90 disabled:opacity-50 transition-opacity duration-150 whitespace-nowrap shrink-0';
+  'inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] hover:brightness-105 disabled:opacity-50 transition-all duration-150 whitespace-nowrap shrink-0';
 
 export const secondaryButtonClass =
-  'inline-flex items-center justify-center gap-1.5 rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#141D2F] px-3.5 py-2 text-sm font-medium text-[#14213D] dark:text-[#E9EEF6] hover:bg-[#F0ECE1] dark:hover:bg-[#19243A] disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0';
+  'inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-sunken)] disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0';
 
 export const dangerButtonClass =
-  'inline-flex items-center justify-center gap-1.5 rounded-md border border-[#AD2A1E]/30 dark:border-[#F07167]/35 bg-[#FFFEFB] dark:bg-[#141D2F] px-3.5 py-2 text-sm font-medium text-[#AD2A1E] dark:text-[#F07167] hover:bg-[#FEF3F2] dark:hover:bg-[#2A1615] disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0';
+  'inline-flex items-center justify-center gap-1.5 rounded-md border border-rose-500/35 bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/10 disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0';
 
 export const tableWrapClass =
-  'overflow-x-auto rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#141D2F]';
+  'overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]';
 
 export const tableHeadClass =
-  'border-b border-[#DDD6C7] dark:border-[#26324A] bg-[#F0ECE1]/65 dark:bg-[#19243A]/70 text-xs font-medium text-[#4F5E78] dark:text-[#9AA8C0]';
+  'border-b border-[var(--border)] bg-[var(--surface-sunken)]/80 text-xs font-medium text-[var(--ink-muted)]';
 
 export const tableRowClass =
-  'border-b border-[#E9E3D6] dark:border-[#1E293F] last:border-b-0 hover:bg-[#F8F5EE]/75 dark:hover:bg-[#19243A]/55 transition-colors duration-100';
+  'border-b border-[var(--border-subtle)] last:border-b-0 hover:bg-[var(--surface-sunken)]/55 transition-colors duration-100';

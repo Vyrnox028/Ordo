@@ -66,6 +66,10 @@ export interface Business {
   email: string | null;
   currency: string;
   logo_path: string | null;
+  logo_url?: string | null;
+  invoice_prefix?: string;
+  invoice_include_year?: boolean;
+  invoice_next_number?: number;
   plan_id: string | null;
   created_at: string;
 }

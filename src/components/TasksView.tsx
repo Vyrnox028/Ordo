@@ -314,11 +314,11 @@ export function TasksView({
                           type="button"
                           disabled={!canWrite}
                           onClick={() => toggleDone(t)}
-                          className="mt-0.5 text-[#4F5E78] hover:text-[#2C6550] dark:hover:text-[#56A789] disabled:opacity-50"
+                          className="mt-0.5 text-[var(--ink-muted)] hover:text-[var(--accent-text)] dark:hover:text-[var(--accent-text)] disabled:opacity-50"
                           aria-label="Mark task done or open"
                         >
                           {t.status === 'done' ? (
-                            <CheckCircle2 className="h-4 w-4 text-[#1D6A4C] dark:text-[#56B892]" />
+                            <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                           ) : (
                             <Circle className="h-4 w-4" />
                           )}
@@ -327,13 +327,13 @@ export function TasksView({
                           <p
                             className={`font-medium ${
                               t.status === 'done'
-                                ? 'line-through text-[#778399] dark:text-[#6D7C97]'
-                                : 'text-[#14213D] dark:text-[#E9EEF6]'
+                                ? 'line-through text-[var(--ink-muted)] opacity-85'
+                                : 'text-[var(--ink)]'
                             }`}
                           >
                             {t.title}
                           </p>
-                          <p className="text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                          <p className="text-xs text-[var(--ink-muted)]">
                             {[
                               t.contact_id ? contactMap.get(t.contact_id) : null,
                               t.remind_in_app ? 'In-app reminder' : null,
@@ -345,7 +345,7 @@ export function TasksView({
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                    <td className="px-4 py-3 text-xs text-[var(--ink-muted)]">
                       {t.assignee_id ? memberMap.get(t.assignee_id) || 'Team member' : 'Unassigned'}
                     </td>
                     <td className="px-4 py-3">
@@ -354,8 +354,8 @@ export function TasksView({
                     <td
                       className={`px-4 py-3 font-mono text-xs tabular-nums whitespace-nowrap ${
                         isOverdue
-                          ? 'text-[#AD2A1E] dark:text-[#F07167]'
-                          : 'text-[#4F5E78] dark:text-[#9AA8C0]'
+                          ? 'text-rose-700 dark:text-rose-400'
+                          : 'text-[var(--ink-muted)]'
                       }`}
                     >
                       {t.due_at ? formatDateTime(t.due_at) : '—'}
@@ -369,7 +369,7 @@ export function TasksView({
                           <button
                             type="button"
                             onClick={() => handleSendReminder(t)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#2C6550] dark:text-[#56A789] hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
                             title="Send reminder"
                           >
                             <Mail className="h-3.5 w-3.5" />
@@ -378,14 +378,14 @@ export function TasksView({
                           <button
                             type="button"
                             onClick={() => openEdit(t)}
-                            className="text-xs font-medium text-[#4F5E78] dark:text-[#9AA8C0] hover:text-[#14213D] dark:hover:text-[#E9EEF6]"
+                            className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
                           >
                             Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDelete(t.id)}
-                            className="text-[#AD2A1E] dark:text-[#F07167] opacity-80 hover:opacity-100"
+                            className="text-rose-700 dark:text-rose-400 opacity-80 hover:opacity-100"
                             aria-label="Delete task"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -495,13 +495,13 @@ export function TasksView({
               />
             </div>
           </div>
-          <div className="flex flex-wrap gap-6 pt-1 text-xs text-[#14213D] dark:text-[#E9EEF6]">
+          <div className="flex flex-wrap gap-6 pt-1 text-xs text-[var(--ink)]">
             <label className="inline-flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={remindInApp}
                 onChange={(e) => setRemindInApp(e.target.checked)}
-                className="accent-[#2C6550]"
+                className="accent-[#10B981]"
               />
               Show reminder inside Ordo
             </label>
@@ -510,7 +510,7 @@ export function TasksView({
                 type="checkbox"
                 checked={remindEmail}
                 onChange={(e) => setRemindEmail(e.target.checked)}
-                className="accent-[#2C6550]"
+                className="accent-[#10B981]"
               />
               Send email reminder
             </label>

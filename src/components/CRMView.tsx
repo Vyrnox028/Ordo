@@ -320,7 +320,7 @@ export function CRMView({
             className="flex flex-wrap items-center gap-2"
           >
             <div className="relative w-full sm:w-52">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#778399] dark:text-[#6D7C97]" />
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--ink-muted)] opacity-85" />
               <input
                 type="text"
                 value={search}
@@ -397,16 +397,16 @@ export function CRMView({
                       onClick={() => openDetail(c)}
                       className="text-left group"
                     >
-                      <p className="font-medium text-[#14213D] dark:text-[#E9EEF6] group-hover:text-[#2C6550] dark:group-hover:text-[#56A789]">
+                      <p className="font-medium text-[var(--ink)] group-hover:text-[var(--accent-text)] dark:group-hover:text-[var(--accent-text)]">
                         {c.name}
                       </p>
-                      <p className="text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                      <p className="text-xs text-[var(--ink-muted)]">
                         {[c.company, c.email, c.phone].filter(Boolean).join(' · ') ||
                           'No contact details'}
                       </p>
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-xs capitalize text-[#4F5E78] dark:text-[#9AA8C0]">
+                  <td className="px-4 py-3 text-xs capitalize text-[var(--ink-muted)]">
                     {c.type}
                   </td>
                   <td className="px-4 py-3">
@@ -414,7 +414,7 @@ export function CRMView({
                       <select
                         value={c.stage}
                         onChange={(e) => handleStageChange(c, e.target.value as ContactStage)}
-                        className="rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#0D1422] px-2 py-1 text-xs text-[#14213D] dark:text-[#E9EEF6] focus:border-[#2C6550] focus:outline-none"
+                        className="rounded-md border border-[var(--border)] bg-[var(--surface)] dark:bg-[var(--bg)] px-2 py-1 text-xs text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
                       >
                         {CONTACT_STAGES.map((st) => (
                           <option key={st} value={st}>
@@ -426,17 +426,17 @@ export function CRMView({
                       <StatusText status={c.stage} />
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
+                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[var(--ink)]">
                     {formatINR(Number(c.deal_value || 0), false)}
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                  <td className="px-4 py-3 text-xs text-[var(--ink-muted)]">
                     {c.owner_id ? memberMap.get(c.owner_id) || 'Team member' : 'Unassigned'}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => openDetail(c)}
-                      className="text-xs font-medium text-[#2C6550] dark:text-[#56A789] hover:underline mr-3"
+                      className="text-xs font-medium text-[var(--accent-text)] hover:underline mr-3"
                     >
                       Notes
                     </button>
@@ -444,7 +444,7 @@ export function CRMView({
                       <button
                         type="button"
                         onClick={() => openEdit(c)}
-                        className="text-xs font-medium text-[#4F5E78] dark:text-[#9AA8C0] hover:text-[#14213D] dark:hover:text-[#E9EEF6]"
+                        className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
                       >
                         Edit
                       </button>
@@ -463,17 +463,17 @@ export function CRMView({
             return (
               <div
                 key={stage}
-                className="flex min-w-[200px] flex-col rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/75 dark:bg-[#0D1422]/45 p-3"
+                className="flex min-w-[200px] flex-col rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/75 p-3"
               >
-                <div className="flex items-baseline justify-between border-b border-[#DDD6C7] dark:border-[#26324A] pb-2">
-                  <span className="text-xs font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+                <div className="flex items-baseline justify-between border-b border-[var(--border)] pb-2">
+                  <span className="text-xs font-semibold text-[var(--ink)]">
                     {STAGE_LABELS[stage]}
                   </span>
-                  <span className="font-mono text-[11px] tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
+                  <span className="font-mono text-[11px] tabular-nums text-[var(--ink-muted)]">
                     {stageItems.length}
                   </span>
                 </div>
-                <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
+                <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[var(--ink-muted)]">
                   {formatINR(stageTotal, false)}
                 </p>
 
@@ -483,23 +483,23 @@ export function CRMView({
                       key={c.id}
                       type="button"
                       onClick={() => openDetail(c)}
-                      className="w-full rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#FFFEFB] dark:bg-[#141D2F] p-2.5 text-left hover:border-[#2C6550] dark:hover:border-[#56A789] transition-colors"
+                      className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] p-2.5 text-left hover:border-[var(--accent)] transition-colors"
                     >
-                      <p className="truncate text-xs font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+                      <p className="truncate text-xs font-semibold text-[var(--ink)]">
                         {c.name}
                       </p>
                       {c.company && (
-                        <p className="mt-0.5 truncate text-[11px] text-[#4F5E78] dark:text-[#9AA8C0]">
+                        <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">
                           {c.company}
                         </p>
                       )}
-                      <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#2C6550] dark:text-[#56A789]">
+                      <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[var(--accent-text)]">
                         {formatINR(Number(c.deal_value || 0), false)}
                       </p>
                     </button>
                   ))}
                   {stageItems.length === 0 && (
-                    <p className="py-4 text-center text-[11px] text-[#778399] dark:text-[#6D7C97]">
+                    <p className="py-4 text-center text-[11px] text-[var(--ink-muted)] opacity-85">
                       None yet
                     </p>
                   )}
@@ -670,28 +670,28 @@ export function CRMView({
       >
         {selected && (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-3 border-b border-[#E9E3D6] dark:border-[#1E293F] pb-4 text-xs">
+            <div className="grid grid-cols-2 gap-3 border-b border-[var(--border-subtle)] pb-4 text-xs">
               <div>
-                <span className="text-[#4F5E78] dark:text-[#9AA8C0]">Deal value</span>
-                <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
+                <span className="text-[var(--ink-muted)]">Deal value</span>
+                <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
                   {formatINR(Number(selected.deal_value || 0))}
                 </p>
               </div>
               <div>
-                <span className="text-[#4F5E78] dark:text-[#9AA8C0]">GST number</span>
-                <p className="mt-0.5 font-mono text-sm text-[#14213D] dark:text-[#E9EEF6]">
+                <span className="text-[var(--ink-muted)]">GST number</span>
+                <p className="mt-0.5 font-mono text-sm text-[var(--ink)]">
                   {selected.gstin || '—'}
                 </p>
               </div>
               <div>
-                <span className="text-[#4F5E78] dark:text-[#9AA8C0]">Email</span>
-                <p className="mt-0.5 truncate text-[#14213D] dark:text-[#E9EEF6]">
+                <span className="text-[var(--ink-muted)]">Email</span>
+                <p className="mt-0.5 truncate text-[var(--ink)]">
                   {selected.email || '—'}
                 </p>
               </div>
               <div>
-                <span className="text-[#4F5E78] dark:text-[#9AA8C0]">Phone</span>
-                <p className="mt-0.5 text-[#14213D] dark:text-[#E9EEF6]">{selected.phone || '—'}</p>
+                <span className="text-[var(--ink-muted)]">Phone</span>
+                <p className="mt-0.5 text-[var(--ink)]">{selected.phone || '—'}</p>
               </div>
             </div>
 
@@ -728,8 +728,8 @@ export function CRMView({
 
             {selected.notes && (
               <div>
-                <h4 className="text-xs font-semibold text-[#4F5E78] dark:text-[#9AA8C0]">Notes</h4>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-[#14213D] dark:text-[#E9EEF6]">
+                <h4 className="text-xs font-semibold text-[var(--ink-muted)]">Notes</h4>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--ink)]">
                   {selected.notes}
                 </p>
               </div>
@@ -738,9 +738,9 @@ export function CRMView({
             {canWrite && (
               <form
                 onSubmit={handleAddInteraction}
-                className="space-y-3 border-t border-[#E9E3D6] dark:border-[#1E293F] pt-4"
+                className="space-y-3 border-t border-[var(--border-subtle)] pt-4"
               >
-                <h4 className="text-xs font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+                <h4 className="text-xs font-semibold text-[var(--ink)]">
                   Log a follow-up
                 </h4>
                 <select
@@ -767,21 +767,21 @@ export function CRMView({
               </form>
             )}
 
-            <div className="border-t border-[#E9E3D6] dark:border-[#1E293F] pt-4">
-              <h4 className="text-xs font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+            <div className="border-t border-[var(--border-subtle)] pt-4">
+              <h4 className="text-xs font-semibold text-[var(--ink)]">
                 Follow-up history
               </h4>
               {loadingHistory ? (
                 <LoadingRows rows={3} />
               ) : interactions.length === 0 ? (
-                <p className="mt-2 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                <p className="mt-2 text-xs text-[var(--ink-muted)]">
                   No calls, emails, or notes saved yet.
                 </p>
               ) : (
-                <div className="mt-3 divide-y divide-[#E9E3D6] dark:divide-[#1E293F]">
+                <div className="mt-3 divide-y divide-[var(--border-subtle)]">
                   {interactions.map((item) => (
                     <div key={item.id} className="py-3">
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#4F5E78] dark:text-[#9AA8C0]">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)]">
                         <span className="font-medium capitalize">
                           {item.channel.replaceAll('_', ' ')} · {item.author_name || 'Ordo'}
                         </span>
@@ -789,7 +789,7 @@ export function CRMView({
                           {formatDateTime(item.occurred_at)}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm text-[#14213D] dark:text-[#E9EEF6]">
+                      <p className="mt-1 text-sm text-[var(--ink)]">
                         {item.summary}
                       </p>
                     </div>

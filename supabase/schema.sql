@@ -40,10 +40,27 @@ create table if not exists public.businesses (
   email text,
   currency text not null default 'INR',
   logo_path text,
+  invoice_prefix text not null default 'INV',
+  invoice_include_year boolean not null default true,
+  invoice_next_number integer not null default 1 check (invoice_next_number >= 1),
   plan_id uuid references public.plans(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Safe idempotent upgrades for existing databases
+alter table public.businesses add column if not exists invoice_prefix text not null default 'INV';
+alter table public.businesses add column if not exists invoice_include_year boolean not null default true;
+alter table public.businesses add column if not exists invoice_next_number integer not null default 1;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'businesses_invoice_next_number_positive'
+  ) then
+    alter table public.businesses
+      add constraint businesses_invoice_next_number_positive check (invoice_next_number >= 1);
+  end if;
+end $$;
 
 -- 3. ROLES (system templates where business_id is null, plus custom per-business roles)
 create table if not exists public.roles (
@@ -412,6 +429,68 @@ create policy "users_update_self_or_manager" on public.users
   )
   with check (business_id = public.current_user_business_id());
 
+-- Guard triggers blocking privilege escalation and plan tampering from direct client queries
+create or replace function public.prevent_user_privilege_escalation()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null then
+    if new.business_id is distinct from old.business_id then
+      raise exception 'Changing business membership is not permitted.';
+    end if;
+    if new.is_platform_admin is distinct from old.is_platform_admin then
+      raise exception 'Changing platform admin status is not permitted.';
+    end if;
+    if (new.role_id is distinct from old.role_id or new.status is distinct from old.status)
+       and not public.current_user_has_permission('team_manage') then
+      raise exception 'Only workspace managers can change member roles or status.';
+    end if;
+    if new.role_id is distinct from old.role_id then
+      if not exists (
+        select 1 from public.roles r
+        where r.id = new.role_id
+          and (r.business_id is null or r.business_id = old.business_id)
+      ) then
+        raise exception 'Selected role does not belong to this workspace.';
+      end if;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_prevent_user_privilege_escalation on public.users;
+create trigger trg_prevent_user_privilege_escalation
+  before update on public.users
+  for each row execute function public.prevent_user_privilege_escalation();
+
+create or replace function public.prevent_business_plan_tampering()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null then
+    if new.id is distinct from old.id then
+      raise exception 'Changing business identifier is not permitted.';
+    end if;
+    if new.plan_id is distinct from old.plan_id then
+      raise exception 'Subscription plans can only be changed through verified billing.';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_prevent_business_plan_tampering on public.businesses;
+create trigger trg_prevent_business_plan_tampering
+  before update on public.businesses
+  for each row execute function public.prevent_business_plan_tampering();
+
 -- Team invites
 drop policy if exists "team_invites_select_business" on public.team_invites;
 create policy "team_invites_select_business" on public.team_invites
@@ -508,6 +587,26 @@ drop policy if exists "ordo_docs_insert_own" on storage.objects;
 create policy "ordo_docs_insert_own" on storage.objects
   for insert to authenticated
   with check (
+    bucket_id = 'ordo-documents'
+    and (storage.foldername(name))[1] = public.current_user_business_id()::text
+  );
+
+drop policy if exists "ordo_docs_update_own" on storage.objects;
+create policy "ordo_docs_update_own" on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'ordo-documents'
+    and (storage.foldername(name))[1] = public.current_user_business_id()::text
+  )
+  with check (
+    bucket_id = 'ordo-documents'
+    and (storage.foldername(name))[1] = public.current_user_business_id()::text
+  );
+
+drop policy if exists "ordo_docs_delete_own" on storage.objects;
+create policy "ordo_docs_delete_own" on storage.objects
+  for delete to authenticated
+  using (
     bucket_id = 'ordo-documents'
     and (storage.foldername(name))[1] = public.current_user_business_id()::text
   );

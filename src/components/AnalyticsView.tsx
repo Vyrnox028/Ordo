@@ -99,9 +99,9 @@ export function AnalyticsView({
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="space-y-2 border-b border-[#DDD6C7] dark:border-[#26324A] pb-5">
-          <div className="h-3 w-48 animate-pulse rounded bg-[#F0ECE1] dark:bg-[#19243A]" />
-          <div className="h-7 w-44 animate-pulse rounded bg-[#F0ECE1] dark:bg-[#19243A]" />
+        <div className="space-y-2 border-b border-[var(--border)] pb-5">
+          <div className="h-3 w-48 animate-pulse rounded bg-[var(--surface-sunken)]" />
+          <div className="h-7 w-44 animate-pulse rounded bg-[var(--surface-sunken)]" />
         </div>
         <LoadingStatGrid count={3} />
         <LoadingRows rows={5} />
@@ -151,7 +151,7 @@ export function AnalyticsView({
       />
 
       {/* 3-column ledger metrics */}
-      <section className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-y-0 sm:divide-x divide-[#DDD6C7] dark:divide-[#26324A] rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/55 dark:bg-[#0D1422]/45 overflow-hidden">
+      <section className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-y-0 sm:divide-x divide-[var(--border)] rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/55 overflow-hidden">
         <StatCard
           label="Lead conversion rate"
           value={`${data.conversionRate}%`}
@@ -180,25 +180,25 @@ export function AnalyticsView({
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/35 dark:bg-[#0D1422]/35 p-5">
-            <h2 className="text-sm font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+          <section className="rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/35 p-5 min-w-0">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
               Sales over the last 6 months
             </h2>
-            <p className="mt-0.5 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
               Collected vs waiting invoice amounts (INR)
             </p>
             <div className="mt-4 h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.salesTrends} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--ordo-line)" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
                   <XAxis
                     dataKey="month"
-                    tick={{ fontSize: 11, fill: 'var(--ordo-ink-muted)' }}
-                    axisLine={{ stroke: 'var(--ordo-line)' }}
+                    tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                    axisLine={{ stroke: 'var(--border)' }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: 'var(--ordo-ink-muted)' }}
+                    tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) =>
@@ -208,56 +208,56 @@ export function AnalyticsView({
                   <Tooltip
                     formatter={(value: unknown) => formatINR(Number(value || 0), false)}
                     contentStyle={{
-                      backgroundColor: 'var(--ordo-sheet)',
-                      borderColor: 'var(--ordo-line)',
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--border)',
                       borderRadius: '6px',
-                      color: 'var(--ordo-ink)',
+                      color: 'var(--ink)',
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="paid" name="Collected" fill="#2C6550" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="pending" name="Waiting" fill="#9A5B06" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="paid" name="Collected" fill="#10B981" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="pending" name="Waiting" fill="#F59E0B" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </section>
 
-          <section className="rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/35 dark:bg-[#0D1422]/35 p-5">
-            <h2 className="text-sm font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+          <section className="rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/35 p-5 min-w-0">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
               Contacts by stage
             </h2>
-            <p className="mt-0.5 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
               How many people are in each stage right now
             </p>
             <div className="mt-4 h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={funnelData} layout="vertical" margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--ordo-line)" horizontal={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" horizontal={false} />
                   <XAxis
                     type="number"
                     allowDecimals={false}
-                    tick={{ fontSize: 11, fill: 'var(--ordo-ink-muted)' }}
-                    axisLine={{ stroke: 'var(--ordo-line)' }}
+                    tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                    axisLine={{ stroke: 'var(--border)' }}
                     tickLine={false}
                   />
                   <YAxis
                     type="category"
                     dataKey="label"
                     width={76}
-                    tick={{ fontSize: 11, fill: 'var(--ordo-ink-muted)' }}
+                    tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'var(--ordo-sheet)',
-                      borderColor: 'var(--ordo-line)',
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--border)',
                       borderRadius: '6px',
-                      color: 'var(--ordo-ink)',
+                      color: 'var(--ink)',
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="count" name="Contacts" fill="#14213D" radius={[0, 3, 3, 0]} />
+                  <Bar dataKey="count" name="Contacts" fill="#60A5FA" radius={[0, 3, 3, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -267,7 +267,7 @@ export function AnalyticsView({
 
       {/* Team performance table */}
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+        <h2 className="text-sm font-semibold text-[var(--ink)]">
           Team progress
         </h2>
         <div className={tableWrapClass}>
@@ -283,16 +283,16 @@ export function AnalyticsView({
             <tbody>
               {data.teamPerformance.map((m) => (
                 <tr key={m.userId} className={tableRowClass}>
-                  <td className="px-4 py-3 font-medium text-[#14213D] dark:text-[#E9EEF6]">
+                  <td className="px-4 py-3 font-medium text-[var(--ink)]">
                     {m.name}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
+                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[var(--ink-muted)]">
                     {m.leadsCount}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs font-medium tabular-nums text-[#2C6550] dark:text-[#56A789]">
+                  <td className="px-4 py-3 text-right font-mono text-xs font-medium tabular-nums text-[var(--accent-text)]">
                     {m.wonCount}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
+                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-[var(--ink-muted)]">
                     {m.tasksCompleted} / {m.tasksTotal}
                   </td>
                 </tr>

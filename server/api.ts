@@ -19,12 +19,14 @@ import {
   contactCreateSchema,
   contactUpdateSchema,
   csvSafeCell,
+  formatInvoiceNumber,
   interactionCreateSchema,
   inviteCreateSchema,
   invoiceCreateSchema,
   memberUpdateSchema,
   onboardSchema,
   planAdminUpdateSchema,
+  resolveInvoiceStatusFromWebhook,
   roleCreateSchema,
   taskCreateSchema,
   taskUpdateSchema,
@@ -39,6 +41,7 @@ import {
 
 const STORAGE_BUCKET = 'ordo-documents';
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const MAX_WEBHOOK_BYTES = 2 * 1024 * 1024;
 const ALLOWED_UPLOAD_MIMES = new Set([
   'application/pdf',
@@ -46,6 +49,7 @@ const ALLOWED_UPLOAD_MIMES = new Set([
   'image/jpeg',
   'image/webp',
 ]);
+const ALLOWED_LOGO_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 const SCHEMA_SETUP_INSTRUCTIONS = [
   'Ordo Supabase Database Setup Instructions',
@@ -76,6 +80,67 @@ function sanitizeNullable(value: string | null | undefined): string | null {
 function dbErrorMessage(fallback: string, err: unknown): string {
   console.error('[api]', fallback, err);
   return fallback;
+}
+
+type AdminClient = ReturnType<typeof getSupabaseAdmin>;
+
+async function ensureUserInBusiness(
+  supabase: AdminClient,
+  userId: string,
+  businessId: string
+): Promise<boolean> {
+  const { data } = await supabase
+    .from('users')
+    .select('id')
+    .eq('id', userId)
+    .eq('business_id', businessId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+async function ensureContactInBusiness(
+  supabase: AdminClient,
+  contactId: string,
+  businessId: string
+): Promise<boolean> {
+  const { data } = await supabase
+    .from('contacts')
+    .select('id')
+    .eq('id', contactId)
+    .eq('business_id', businessId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+async function signLogoUrl(
+  supabase: AdminClient,
+  logoPath: string | null | undefined,
+  expiresInSeconds = 3600
+): Promise<string | null> {
+  if (!logoPath) return null;
+  const { data, error } = await supabase.storage
+    .from(STORAGE_BUCKET)
+    .createSignedUrl(logoPath, expiresInSeconds);
+  if (error || !data?.signedUrl) return null;
+  return data.signedUrl;
+}
+
+function normalizeBusiness(
+  business: Record<string, unknown> | null,
+  logoUrl: string | null
+) {
+  if (!business) return null;
+  return {
+    ...business,
+    logo_url: logoUrl,
+    invoice_prefix: typeof business.invoice_prefix === 'string' ? business.invoice_prefix : 'INV',
+    invoice_include_year:
+      typeof business.invoice_include_year === 'boolean' ? business.invoice_include_year : true,
+    invoice_next_number:
+      typeof business.invoice_next_number === 'number' && business.invoice_next_number >= 1
+        ? business.invoice_next_number
+        : 1,
+  };
 }
 
 async function readJsonBody(request: Request): Promise<unknown> {
@@ -168,19 +233,22 @@ apiApp.post('/api/webhooks/razorpay', async (c) => {
       if (orderId) {
         const { data: invoice } = await supabase
           .from('invoices')
-          .select('id, business_id, invoice_number, total_amount')
+          .select('id, business_id, invoice_number, total_amount, status')
           .eq('razorpay_order_id', orderId)
           .maybeSingle();
 
         if (invoice) {
-          await supabase
-            .from('invoices')
-            .update({
-              status: 'paid',
-              razorpay_payment_id: paymentId,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', invoice.id);
+          const nextStatus = resolveInvoiceStatusFromWebhook(invoice.status, eventType);
+          if (nextStatus) {
+            await supabase
+              .from('invoices')
+              .update({
+                status: nextStatus,
+                razorpay_payment_id: paymentId,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', invoice.id);
+          }
 
           await supabase.from('transactions').insert({
             business_id: invoice.business_id,
@@ -190,7 +258,9 @@ apiApp.post('/api/webhooks/razorpay', async (c) => {
             currency: 'INR',
             status: 'paid',
             method,
-            description: `Invoice ${invoice.invoice_number} payment confirmed`,
+            description: nextStatus
+              ? `Invoice ${invoice.invoice_number} payment confirmed`
+              : `Invoice ${invoice.invoice_number} late payment confirmation received (kept ${invoice.status})`,
             razorpay_order_id: orderId,
             razorpay_payment_id: paymentId,
             razorpay_event_id: eventId,
@@ -204,7 +274,12 @@ apiApp.post('/api/webhooks/razorpay', async (c) => {
             action: 'invoice.payment_confirmed',
             entityType: 'invoice',
             entityId: invoice.id,
-            metadata: { invoice_number: invoice.invoice_number, payment_id: paymentId },
+            metadata: {
+              invoice_number: invoice.invoice_number,
+              payment_id: paymentId,
+              previous_status: invoice.status,
+              status_updated: Boolean(nextStatus),
+            },
           });
         }
       }
@@ -216,15 +291,18 @@ apiApp.post('/api/webhooks/razorpay', async (c) => {
       if (orderId) {
         const { data: invoice } = await supabase
           .from('invoices')
-          .select('id, business_id, invoice_number, total_amount')
+          .select('id, business_id, invoice_number, total_amount, status')
           .eq('razorpay_order_id', orderId)
           .maybeSingle();
 
         if (invoice) {
-          await supabase
-            .from('invoices')
-            .update({ status: 'failed', updated_at: new Date().toISOString() })
-            .eq('id', invoice.id);
+          const nextStatus = resolveInvoiceStatusFromWebhook(invoice.status, eventType);
+          if (nextStatus) {
+            await supabase
+              .from('invoices')
+              .update({ status: nextStatus, updated_at: new Date().toISOString() })
+              .eq('id', invoice.id);
+          }
 
           await supabase.from('transactions').insert({
             business_id: invoice.business_id,
@@ -234,7 +312,9 @@ apiApp.post('/api/webhooks/razorpay', async (c) => {
             currency: 'INR',
             status: 'failed',
             method: paymentEntity?.method ? String(paymentEntity.method) : 'razorpay',
-            description: `Invoice ${invoice.invoice_number} payment failed`,
+            description: nextStatus
+              ? `Invoice ${invoice.invoice_number} payment failed`
+              : `Invoice ${invoice.invoice_number} failed attempt recorded (kept ${invoice.status})`,
             razorpay_order_id: orderId,
             razorpay_payment_id: paymentId,
             razorpay_event_id: eventId,
@@ -248,7 +328,12 @@ apiApp.post('/api/webhooks/razorpay', async (c) => {
             action: 'invoice.payment_failed',
             entityType: 'invoice',
             entityId: invoice.id,
-            metadata: { invoice_number: invoice.invoice_number, payment_id: paymentId },
+            metadata: {
+              invoice_number: invoice.invoice_number,
+              payment_id: paymentId,
+              previous_status: invoice.status,
+              status_updated: Boolean(nextStatus),
+            },
           });
         }
       }
@@ -613,11 +698,13 @@ apiApp.get('/api/workspace/bootstrap', requireAuthUser, async (c) => {
       Boolean(profile.is_platform_admin) ||
       (env.adminEmail.length > 0 && authUser.email === env.adminEmail);
 
+    const logoUrl = await signLogoUrl(supabase, business?.logo_path);
+
     return c.json({
       needsOnboarding: false,
       configStatus: getConfigStatus(c.env),
       user: profile,
-      business,
+      business: normalizeBusiness(business as Record<string, unknown> | null, logoUrl),
       role,
       plan: activePlan,
       subscription: subscription || null,
@@ -737,6 +824,9 @@ apiApp.post('/api/workspace/onboard', requireAuthUser, async (c) => {
         phone: sanitizeNullable(parsed.data.phone),
         email: authUser.email,
         currency: 'INR',
+        invoice_prefix: (parsed.data.invoice_prefix || 'INV').toUpperCase(),
+        invoice_include_year: parsed.data.invoice_include_year ?? true,
+        invoice_next_number: parsed.data.invoice_next_number ?? 1,
         plan_id: freePlan.id,
       })
       .select('*')
@@ -802,16 +892,27 @@ apiApp.patch(
     const supabase = getSupabaseAdmin(c.env);
     const ws = c.get('workspace');
 
+    const updates: Record<string, unknown> = {
+      name: parsed.data.name,
+      gstin: sanitizeNullable(parsed.data.gstin),
+      address: sanitizeNullable(parsed.data.address),
+      phone: sanitizeNullable(parsed.data.phone),
+      email: sanitizeNullable(parsed.data.email),
+      updated_at: new Date().toISOString(),
+    };
+    if (parsed.data.invoice_prefix !== undefined) {
+      updates.invoice_prefix = parsed.data.invoice_prefix.toUpperCase();
+    }
+    if (parsed.data.invoice_include_year !== undefined) {
+      updates.invoice_include_year = parsed.data.invoice_include_year;
+    }
+    if (parsed.data.invoice_next_number !== undefined) {
+      updates.invoice_next_number = parsed.data.invoice_next_number;
+    }
+
     const { data, error } = await supabase
       .from('businesses')
-      .update({
-        name: parsed.data.name,
-        gstin: sanitizeNullable(parsed.data.gstin),
-        address: sanitizeNullable(parsed.data.address),
-        phone: sanitizeNullable(parsed.data.phone),
-        email: sanitizeNullable(parsed.data.email),
-        updated_at: new Date().toISOString(),
-      })
+      .update(updates)
       .eq('id', ws.businessId)
       .select('*')
       .single();
@@ -820,6 +921,8 @@ apiApp.patch(
       return c.json({ error: dbErrorMessage('Failed to update business profile.', error) }, 500);
     }
 
+    const logoUrl = await signLogoUrl(supabase, data.logo_path);
+
     await logAudit(c.env, {
       businessId: ws.businessId,
       actorId: ws.user.id,
@@ -827,12 +930,120 @@ apiApp.patch(
       action: 'workspace.updated',
       entityType: 'business',
       entityId: ws.businessId,
-      metadata: { name: data.name },
+      metadata: {
+        name: data.name,
+        invoice_prefix: data.invoice_prefix,
+        invoice_next_number: data.invoice_next_number,
+      },
     });
 
-    return c.json({ business: data });
+    return c.json({ business: normalizeBusiness(data as Record<string, unknown>, logoUrl) });
   }
 );
+
+apiApp.post(
+  '/api/workspace/business/logo',
+  requireAuthUser,
+  requireWorkspace,
+  requirePermission('billing_manage'),
+  async (c) => {
+    let formData: Record<string, string | File>;
+    try {
+      formData = (await c.req.parseBody()) as Record<string, string | File>;
+    } catch {
+      return c.json({ error: 'Invalid logo upload request.' }, 400);
+    }
+
+    const uploaded = formData.file;
+    if (!uploaded || typeof uploaded === 'string') {
+      return c.json({ error: 'Choose a PNG, JPEG, or WebP logo file.' }, 400);
+    }
+    if (uploaded.size > MAX_LOGO_BYTES) {
+      return c.json({ error: 'Logo must be 2 MB or smaller.' }, 413);
+    }
+    if (!ALLOWED_LOGO_MIMES.has(uploaded.type)) {
+      return c.json({ error: 'Only PNG, JPEG, and WebP logos are allowed.' }, 400);
+    }
+
+    const ext =
+      uploaded.type === 'image/png' ? 'png' : uploaded.type === 'image/webp' ? 'webp' : 'jpg';
+    const supabase = getSupabaseAdmin(c.env);
+    const ws = c.get('workspace');
+
+    const { data: currentBiz } = await supabase
+      .from('businesses')
+      .select('logo_path')
+      .eq('id', ws.businessId)
+      .maybeSingle();
+
+    const storagePath = `${ws.businessId}/branding/logo_${Date.now()}.${ext}`;
+    const bytes = new Uint8Array(await uploaded.arrayBuffer());
+
+    const { error: uploadErr } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(storagePath, bytes, {
+        contentType: uploaded.type,
+        upsert: true,
+      });
+
+    if (uploadErr) {
+      return c.json({ error: dbErrorMessage('Failed to upload logo.', uploadErr) }, 500);
+    }
+
+    const { data: updated, error: updateErr } = await supabase
+      .from('businesses')
+      .update({
+        logo_path: storagePath,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', ws.businessId)
+      .select('*')
+      .single();
+
+    if (updateErr || !updated) {
+      return c.json({ error: dbErrorMessage('Failed to save logo reference.', updateErr) }, 500);
+    }
+
+    if (currentBiz?.logo_path && currentBiz.logo_path !== storagePath) {
+      await supabase.storage.from(STORAGE_BUCKET).remove([currentBiz.logo_path]).catch(() => {});
+    }
+
+    const logoUrl = await signLogoUrl(supabase, storagePath);
+
+    await logAudit(c.env, {
+      businessId: ws.businessId,
+      actorId: ws.user.id,
+      actorName: ws.user.full_name,
+      action: 'workspace.logo_updated',
+      entityType: 'business',
+      entityId: ws.businessId,
+      metadata: { mime_type: uploaded.type },
+    });
+
+    return c.json({
+      business: normalizeBusiness(updated as Record<string, unknown>, logoUrl),
+      logo_url: logoUrl,
+    });
+  }
+);
+
+apiApp.get('/api/workspace/business/logo-url', requireAuthUser, requireWorkspace, async (c) => {
+  const supabase = getSupabaseAdmin(c.env);
+  const ws = c.get('workspace');
+
+  const { data: biz } = await supabase
+    .from('businesses')
+    .select('logo_path')
+    .eq('id', ws.businessId)
+    .maybeSingle();
+
+  if (!biz?.logo_path) {
+    return c.json({ url: null });
+  }
+
+  const url = await signLogoUrl(supabase, biz.logo_path, 300);
+  return c.json({ url });
+});
 
 // ------------------------------------------------------------------
 // 4. Dashboard & Analytics
@@ -1109,6 +1320,11 @@ apiApp.post(
       }
     }
 
+    const ownerId = sanitizeNullable(parsed.data.owner_id) || ws.user.id;
+    if (ownerId !== ws.user.id && !(await ensureUserInBusiness(supabase, ownerId, ws.businessId))) {
+      return c.json({ error: 'Selected owner does not belong to this workspace.' }, 400);
+    }
+
     const { data, error } = await supabase
       .from('contacts')
       .insert({
@@ -1121,7 +1337,7 @@ apiApp.post(
         gstin: sanitizeNullable(parsed.data.gstin),
         stage: parsed.data.stage,
         deal_value: parsed.data.deal_value,
-        owner_id: sanitizeNullable(parsed.data.owner_id) || ws.user.id,
+        owner_id: ownerId,
         notes: sanitizeNullable(parsed.data.notes),
         source: sanitizeNullable(parsed.data.source),
       })
@@ -1180,7 +1396,13 @@ apiApp.patch(
     if (parsed.data.gstin !== undefined) updates.gstin = sanitizeNullable(parsed.data.gstin);
     if (parsed.data.stage !== undefined) updates.stage = parsed.data.stage;
     if (parsed.data.deal_value !== undefined) updates.deal_value = parsed.data.deal_value;
-    if (parsed.data.owner_id !== undefined) updates.owner_id = sanitizeNullable(parsed.data.owner_id);
+    if (parsed.data.owner_id !== undefined) {
+      const nextOwner = sanitizeNullable(parsed.data.owner_id);
+      if (nextOwner && !(await ensureUserInBusiness(supabase, nextOwner, ws.businessId))) {
+        return c.json({ error: 'Selected owner does not belong to this workspace.' }, 400);
+      }
+      updates.owner_id = nextOwner;
+    }
     if (parsed.data.notes !== undefined) updates.notes = sanitizeNullable(parsed.data.notes);
     if (parsed.data.source !== undefined) updates.source = sanitizeNullable(parsed.data.source);
 
@@ -1390,6 +1612,17 @@ apiApp.post(
     const supabase = getSupabaseAdmin(c.env);
     const ws = c.get('workspace');
     const assigneeId = sanitizeNullable(parsed.data.assignee_id) || ws.user.id;
+    const contactId = sanitizeNullable(parsed.data.contact_id);
+
+    if (
+      assigneeId !== ws.user.id &&
+      !(await ensureUserInBusiness(supabase, assigneeId, ws.businessId))
+    ) {
+      return c.json({ error: 'Selected assignee does not belong to this workspace.' }, 400);
+    }
+    if (contactId && !(await ensureContactInBusiness(supabase, contactId, ws.businessId))) {
+      return c.json({ error: 'Selected contact does not belong to this workspace.' }, 400);
+    }
 
     let emailReminderStatus: 'none' | 'pending' | 'sent' | 'skipped_unconfigured' | 'failed' =
       'none';
@@ -1414,7 +1647,7 @@ apiApp.post(
       .from('tasks')
       .insert({
         business_id: ws.businessId,
-        contact_id: sanitizeNullable(parsed.data.contact_id),
+        contact_id: contactId,
         assignee_id: assigneeId,
         created_by: ws.user.id,
         title: parsed.data.title,
@@ -1467,10 +1700,20 @@ apiApp.patch(
     if (parsed.data.title !== undefined) updates.title = parsed.data.title;
     if (parsed.data.description !== undefined)
       updates.description = sanitizeNullable(parsed.data.description);
-    if (parsed.data.contact_id !== undefined)
-      updates.contact_id = sanitizeNullable(parsed.data.contact_id);
-    if (parsed.data.assignee_id !== undefined)
-      updates.assignee_id = sanitizeNullable(parsed.data.assignee_id);
+    if (parsed.data.contact_id !== undefined) {
+      const nextContact = sanitizeNullable(parsed.data.contact_id);
+      if (nextContact && !(await ensureContactInBusiness(supabase, nextContact, ws.businessId))) {
+        return c.json({ error: 'Selected contact does not belong to this workspace.' }, 400);
+      }
+      updates.contact_id = nextContact;
+    }
+    if (parsed.data.assignee_id !== undefined) {
+      const nextAssignee = sanitizeNullable(parsed.data.assignee_id);
+      if (nextAssignee && !(await ensureUserInBusiness(supabase, nextAssignee, ws.businessId))) {
+        return c.json({ error: 'Selected assignee does not belong to this workspace.' }, 400);
+      }
+      updates.assignee_id = nextAssignee;
+    }
     if (parsed.data.priority !== undefined) updates.priority = parsed.data.priority;
     if (parsed.data.status !== undefined) updates.status = parsed.data.status;
     if (parsed.data.due_at !== undefined) updates.due_at = sanitizeNullable(parsed.data.due_at);
@@ -1605,7 +1848,18 @@ apiApp.post(
         reminded_at: new Date().toISOString(),
         email_reminder_status: status,
       })
-      .eq('id', task.id);
+      .eq('id', task.id)
+      .eq('business_id', ws.businessId);
+
+    await logAudit(c.env, {
+      businessId: ws.businessId,
+      actorId: ws.user.id,
+      actorName: ws.user.full_name,
+      action: 'task.reminder_sent',
+      entityType: 'task',
+      entityId: task.id,
+      metadata: { title: task.title, status },
+    });
 
     return c.json({ status });
   }
@@ -1753,11 +2007,30 @@ apiApp.delete(
     const supabase = getSupabaseAdmin(c.env);
     const ws = c.get('workspace');
 
+    const { data: existingInvite } = await supabase
+      .from('team_invites')
+      .select('id, email')
+      .eq('id', id)
+      .eq('business_id', ws.businessId)
+      .maybeSingle();
+
     await supabase
       .from('team_invites')
       .delete()
       .eq('id', id)
       .eq('business_id', ws.businessId);
+
+    if (existingInvite) {
+      await logAudit(c.env, {
+        businessId: ws.businessId,
+        actorId: ws.user.id,
+        actorName: ws.user.full_name,
+        action: 'team.invite_revoked',
+        entityType: 'team_invite',
+        entityId: id,
+        metadata: { email: existingInvite.email },
+      });
+    }
 
     return c.body(null, 204);
   }
@@ -1777,6 +2050,50 @@ apiApp.patch(
     const id = c.req.param('id');
     const supabase = getSupabaseAdmin(c.env);
     const ws = c.get('workspace');
+
+    const { data: targetMember } = await supabase
+      .from('users')
+      .select('id, role_id, status')
+      .eq('id', id)
+      .eq('business_id', ws.businessId)
+      .maybeSingle();
+
+    if (!targetMember) {
+      return c.json({ error: 'Team member not found in this workspace.' }, 404);
+    }
+
+    if (parsed.data.role_id !== undefined) {
+      const { data: role } = await supabase
+        .from('roles')
+        .select('id, business_id, name')
+        .eq('id', parsed.data.role_id)
+        .maybeSingle();
+
+      if (!role || (role.business_id !== null && role.business_id !== ws.businessId)) {
+        return c.json({ error: 'Selected role does not belong to this workspace.' }, 400);
+      }
+    }
+
+    // Prevent locking out the workspace by demoting or disabling the last active Owner
+    if (parsed.data.status === 'disabled' || (parsed.data.role_id && parsed.data.role_id !== targetMember.role_id)) {
+      const { data: ownerRole } = await supabase
+        .from('roles')
+        .select('id')
+        .is('business_id', null)
+        .eq('name', 'Owner')
+        .maybeSingle();
+      if (ownerRole && targetMember.role_id === ownerRole.id && targetMember.status === 'active') {
+        const { count: ownerCount } = await supabase
+          .from('users')
+          .select('id', { count: 'exact', head: true })
+          .eq('business_id', ws.businessId)
+          .eq('role_id', ownerRole.id)
+          .eq('status', 'active');
+        if ((ownerCount ?? 0) <= 1) {
+          return c.json({ error: 'A workspace must have at least one active Owner.' }, 400);
+        }
+      }
+    }
 
     const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (parsed.data.role_id !== undefined) updates.role_id = parsed.data.role_id;
@@ -1968,6 +2285,35 @@ apiApp.get(
   }
 );
 
+apiApp.get(
+  '/api/invoices/next-number',
+  requireAuthUser,
+  requireWorkspace,
+  requirePlanFeature('invoices', 'Starter'),
+  requirePermission('invoices_read'),
+  async (c) => {
+    const supabase = getSupabaseAdmin(c.env);
+    const ws = c.get('workspace');
+
+    const { data: biz } = await supabase
+      .from('businesses')
+      .select('invoice_prefix, invoice_include_year, invoice_next_number')
+      .eq('id', ws.businessId)
+      .single();
+
+    const prefix = biz?.invoice_prefix || 'INV';
+    const includeYear = biz?.invoice_include_year !== false;
+    const nextSeq = Math.max(1, Number(biz?.invoice_next_number || 1));
+
+    return c.json({
+      invoice_prefix: prefix,
+      invoice_include_year: includeYear,
+      invoice_next_number: nextSeq,
+      nextInvoiceNumber: formatInvoiceNumber(prefix, includeYear, nextSeq),
+    });
+  }
+);
+
 apiApp.post(
   '/api/invoices',
   requireAuthUser,
@@ -1982,6 +2328,11 @@ apiApp.post(
 
     const supabase = getSupabaseAdmin(c.env);
     const ws = c.get('workspace');
+    const contactId = sanitizeNullable(parsed.data.contact_id);
+
+    if (contactId && !(await ensureContactInBusiness(supabase, contactId, ws.businessId))) {
+      return c.json({ error: 'Selected customer does not belong to this workspace.' }, 400);
+    }
 
     const totals = computeServerInvoiceTotals(
       parsed.data.items,
@@ -1989,11 +2340,24 @@ apiApp.post(
       parsed.data.gst_type
     );
 
+    const { data: biz } = await supabase
+      .from('businesses')
+      .select('invoice_prefix, invoice_include_year, invoice_next_number')
+      .eq('id', ws.businessId)
+      .maybeSingle();
+
+    const currentSeq = Math.max(1, Number(biz?.invoice_next_number || 1));
+    const expectedFormatted = formatInvoiceNumber(
+      biz?.invoice_prefix,
+      biz?.invoice_include_year,
+      currentSeq
+    );
+
     const { data, error } = await supabase
       .from('invoices')
       .insert({
         business_id: ws.businessId,
-        contact_id: sanitizeNullable(parsed.data.contact_id),
+        contact_id: contactId,
         invoice_number: parsed.data.invoice_number,
         issue_date: parsed.data.issue_date,
         due_date: parsed.data.due_date,
@@ -2022,6 +2386,20 @@ apiApp.post(
       return c.json({ error: msg }, isConflict ? 409 : 500);
     }
 
+    let nextInvoiceNumber = expectedFormatted;
+    if (parsed.data.invoice_number.trim().toUpperCase() === expectedFormatted.toUpperCase()) {
+      const bumpedSeq = currentSeq + 1;
+      await supabase
+        .from('businesses')
+        .update({ invoice_next_number: bumpedSeq, updated_at: new Date().toISOString() })
+        .eq('id', ws.businessId);
+      nextInvoiceNumber = formatInvoiceNumber(
+        biz?.invoice_prefix,
+        biz?.invoice_include_year,
+        bumpedSeq
+      );
+    }
+
     await logAudit(c.env, {
       businessId: ws.businessId,
       actorId: ws.user.id,
@@ -2032,7 +2410,7 @@ apiApp.post(
       metadata: { invoice_number: data.invoice_number, total_amount: data.total_amount },
     });
 
-    return c.json({ invoice: data }, 201);
+    return c.json({ invoice: data, nextInvoiceNumber }, 201);
   }
 );
 
@@ -2100,6 +2478,16 @@ apiApp.post(
       })
       .eq('id', invoice.id)
       .eq('business_id', ws.businessId);
+
+    await logAudit(c.env, {
+      businessId: ws.businessId,
+      actorId: ws.user.id,
+      actorName: ws.user.full_name,
+      action: 'invoice.attachment_uploaded',
+      entityType: 'invoice',
+      entityId: invoice.id,
+      metadata: { invoice_number: invoice.invoice_number, file_name: uploaded.name.slice(0, 120) },
+    });
 
     return c.json({ attachment_path: storagePath, attachment_name: uploaded.name });
   }
@@ -2174,6 +2562,9 @@ apiApp.post(
     }
     if (invoice.status === 'paid') {
       return c.json({ error: 'Invoice is already paid.' }, 400);
+    }
+    if (invoice.status === 'refunded') {
+      return c.json({ error: 'Refunded invoices cannot be charged again.' }, 400);
     }
 
     const amountPaise = Math.round(Number(invoice.total_amount) * 100);
@@ -2520,6 +2911,16 @@ apiApp.get(
       Created: ct.created_at,
     }));
 
+    await logAudit(c.env, {
+      businessId: ws.businessId,
+      actorId: ws.user.id,
+      actorName: ws.user.full_name,
+      action: 'export.contacts',
+      entityType: 'export',
+      entityId: null,
+      metadata: { format: format === 'xlsx' ? 'xlsx' : 'csv', row_count: rows.length },
+    });
+
     if (format === 'xlsx') {
       const safeRows = rows.map((r) =>
         Object.fromEntries(Object.entries(r).map(([k, v]) => [k, xlsxSafeCell(v)]))
@@ -2597,6 +2998,16 @@ apiApp.get(
       Method: t.method || '',
       'Razorpay Payment ID': t.razorpay_payment_id || '',
     }));
+
+    await logAudit(c.env, {
+      businessId: ws.businessId,
+      actorId: ws.user.id,
+      actorName: ws.user.full_name,
+      action: 'export.transactions',
+      entityType: 'export',
+      entityId: null,
+      metadata: { format: format === 'xlsx' ? 'xlsx' : 'csv', row_count: rows.length },
+    });
 
     if (format === 'xlsx') {
       const safeRows = rows.map((r) =>

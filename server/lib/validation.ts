@@ -1,11 +1,21 @@
 import { z } from 'zod';
 
+const invoicePrefixSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(12)
+  .regex(/^[A-Za-z0-9/-]+$/, 'Prefix may only contain letters, numbers, hyphens, or slashes.');
+
 export const onboardSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
   businessName: z.string().trim().min(2).max(160).optional(),
   gstin: z.string().trim().max(20).optional().nullable(),
   address: z.string().trim().max(400).optional().nullable(),
   phone: z.string().trim().max(30).optional().nullable(),
+  invoice_prefix: invoicePrefixSchema.optional(),
+  invoice_include_year: z.boolean().optional(),
+  invoice_next_number: z.coerce.number().int().min(1).max(9999999).optional(),
   inviteToken: z.string().trim().min(10).max(200).optional().nullable(),
 });
 
@@ -15,6 +25,9 @@ export const businessUpdateSchema = z.object({
   address: z.string().trim().max(400).optional().nullable(),
   phone: z.string().trim().max(30).optional().nullable(),
   email: z.string().trim().email().max(180).optional().nullable().or(z.literal('')),
+  invoice_prefix: invoicePrefixSchema.optional(),
+  invoice_include_year: z.boolean().optional(),
+  invoice_next_number: z.coerce.number().int().min(1).max(9999999).optional(),
 });
 
 export const contactCreateSchema = z.object({
@@ -150,4 +163,45 @@ export function xlsxSafeCell(value: unknown): string | number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   const s = value == null ? '' : String(value);
   return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+}
+
+export function formatInvoiceNumber(
+  prefix: string | null | undefined,
+  includeYear: boolean | null | undefined,
+  nextNumber: number | null | undefined,
+  year = new Date().getFullYear()
+): string {
+  const cleanPrefix = (prefix || 'INV')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9/-]/g, '')
+    .slice(0, 12) || 'INV';
+  const seq = Math.max(1, Math.floor(Number(nextNumber) || 1));
+  const padded = String(seq).padStart(4, '0');
+  return includeYear !== false ? `${cleanPrefix}-${year}-${padded}` : `${cleanPrefix}-${padded}`;
+}
+
+export type InvoiceLifecycleStatus = 'draft' | 'pending' | 'paid' | 'failed' | 'refunded';
+
+/**
+ * Pure out-of-order-safe state transition helper for Razorpay invoice webhooks.
+ * Returns null when the incoming webhook must NOT overwrite the current status.
+ */
+export function resolveInvoiceStatusFromWebhook(
+  currentStatus: string,
+  eventType: string
+): InvoiceLifecycleStatus | null {
+  const current = currentStatus as InvoiceLifecycleStatus;
+  if (eventType === 'payment.captured' || eventType === 'order.paid') {
+    if (current === 'refunded') return null;
+    return 'paid';
+  }
+  if (eventType === 'payment.failed') {
+    if (current === 'paid' || current === 'refunded') return null;
+    return 'failed';
+  }
+  if (eventType === 'refund.created' || eventType === 'refund.processed') {
+    return 'refunded';
+  }
+  return null;
 }

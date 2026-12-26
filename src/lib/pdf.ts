@@ -11,30 +11,64 @@ function pdfINR(amount: number): string {
   return `INR ${num}`;
 }
 
+export async function fetchLogoDataUrl(url: string | null | undefined): Promise<string | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!blob.type.startsWith('image/')) return null;
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 export function downloadInvoicePDF(
   invoice: Invoice,
   business: Business,
-  contact: Contact | null
+  contact: Contact | null,
+  logoDataUrl?: string | null
 ): void {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
   // Header strip
-  doc.setFillColor(20, 33, 61);
+  doc.setFillColor(15, 24, 42);
   doc.rect(0, 0, 595.28, 76, 'F');
-  doc.setTextColor(250, 249, 245);
+
+  let titleX = 40;
+  if (logoDataUrl) {
+    try {
+      const format = logoDataUrl.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(40, 18, 40, 40, 4, 4, 'F');
+      doc.addImage(logoDataUrl, format, 43, 21, 34, 34, undefined, 'FAST');
+      titleX = 92;
+    } catch {
+      titleX = 40;
+    }
+  }
+
+  doc.setTextColor(243, 246, 251);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.text(business.name || 'Ordo Workspace', 40, 42);
+  doc.setFontSize(19);
+  doc.text(business.name || 'Ordo Workspace', titleX, 43);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
+  doc.setTextColor(52, 211, 153);
   doc.text(
     invoice.status === 'paid' ? 'PAYMENT RECEIPT' : invoice.gst_enabled ? 'TAX INVOICE' : 'INVOICE',
     555,
-    42,
+    43,
     { align: 'right' }
   );
 
-  doc.setTextColor(20, 33, 61);
+  doc.setTextColor(15, 24, 42);
   doc.setFontSize(10);
 
   let y = 108;

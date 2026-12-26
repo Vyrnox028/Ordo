@@ -83,7 +83,7 @@ export function BillingView({
           name: workspace.user?.full_name || '',
           email: workspace.user?.email || '',
         },
-        theme: { color: '#2C6550' },
+        theme: { color: '#10B981' },
         handler: () => {
           onToast(
             'Payment submitted. Your plan will update automatically once confirmed.',
@@ -180,7 +180,7 @@ export function BillingView({
       />
 
       {!razorpayReady && (
-        <div className="rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F0ECE1]/60 dark:bg-[#19243A]/55 px-4 py-3 text-xs leading-relaxed text-[#4F5E78] dark:text-[#9AA8C0]">
+        <div className="rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/60 px-4 py-3 text-xs leading-relaxed text-[var(--ink-muted)]">
           Paid upgrades are paused until online payments (Razorpay) are connected. Your workspace stays on the <strong>{currentPlan?.name}</strong> plan with its current limits.
         </div>
       )}
@@ -194,17 +194,17 @@ export function BillingView({
               key={plan.id}
               className={`flex flex-col justify-between rounded-md border p-5 ${
                 isCurrent
-                  ? 'border-[#2C6550] dark:border-[#56A789] bg-[#EBF4F0]/55 dark:bg-[#142B24]/40'
-                  : 'border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/35 dark:bg-[#0D1422]/35'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                  : 'border-[var(--border)] bg-[var(--surface-sunken)]/35'
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="font-display text-lg font-bold text-[#14213D] dark:text-[#E9EEF6]">
+                    <h2 className="font-display text-lg font-bold text-[var(--ink)]">
                       {plan.name}
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
                       {plan.tagline}
                     </p>
                   </div>
@@ -212,7 +212,7 @@ export function BillingView({
                     <button
                       type="button"
                       onClick={() => openAdminEditor(plan)}
-                      className="rounded-md p-1.5 text-[#4F5E78] hover:bg-[#F0ECE1] dark:hover:bg-[#19243A]"
+                      className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)]"
                       title="Edit plan pricing and limits"
                       aria-label={`Edit ${plan.name} plan`}
                     >
@@ -222,46 +222,46 @@ export function BillingView({
                 </div>
 
                 <div className="mt-5 flex items-baseline gap-1">
-                  <span className="font-mono text-2xl font-semibold tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
+                  <span className="font-mono text-2xl font-semibold tabular-nums text-[var(--ink)]">
                     {formatINR(plan.price_inr_monthly, false)}
                   </span>
-                  <span className="text-xs text-[#4F5E78] dark:text-[#9AA8C0]">/ month</span>
+                  <span className="text-xs text-[var(--ink-muted)]">/ month</span>
                 </div>
 
-                <ul className="mt-5 space-y-2 border-t border-[#E9E3D6] dark:border-[#1E293F] pt-4 text-xs text-[#14213D] dark:text-[#E9EEF6]">
+                <ul className="mt-5 space-y-2 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--ink)]">
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" />
                     <span>{formatLimit(plan.max_users)} team seats</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" />
                     <span>{formatLimit(plan.max_contacts)} contacts</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" />
                     <span>Dashboard &amp; activity history</span>
                   </li>
                   {plan.features.tasks && (
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" />
                       <span>Tasks &amp; reminders</span>
                     </li>
                   )}
                   {plan.features.invoices && (
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" />
                       <span>GST invoices &amp; online payments</span>
                     </li>
                   )}
                   {plan.features.analytics && (
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" />
                       <span>Reports &amp; PDF downloads</span>
                     </li>
                   )}
                   {plan.features.custom_permissions && (
                     <li className="flex items-center gap-2">
-                      <Check className="h-3.5 w-3.5 shrink-0 text-[#2C6550] dark:text-[#56A789]" />
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" />
                       <span>Custom team roles</span>
                     </li>
                   )}
@@ -270,7 +270,7 @@ export function BillingView({
 
               <div className="mt-6">
                 {isCurrent ? (
-                  <p className="py-2 text-center text-xs font-semibold text-[#2C6550] dark:text-[#56A789]">
+                  <p className="py-2 text-center text-xs font-semibold text-[var(--accent-text)]">
                     Your current plan
                   </p>
                 ) : plan.price_inr_monthly > 0 && !razorpayReady ? (
@@ -307,11 +307,11 @@ export function BillingView({
 
       {/* Billing history */}
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-[#14213D] dark:text-[#E9EEF6]">
+        <h2 className="text-sm font-semibold text-[var(--ink)]">
           Subscription payment history
         </h2>
         {billingHistory.length === 0 ? (
-          <p className="rounded-md border border-dashed border-[#CFC6B3] dark:border-[#2C3A57] bg-[#F8F5EE]/50 dark:bg-[#0D1422]/40 px-4 py-6 text-sm text-[#4F5E78] dark:text-[#9AA8C0]">
+          <p className="rounded-md border border-dashed border-[var(--border)] bg-[var(--surface-sunken)]/50 px-4 py-6 text-sm text-[var(--ink-muted)]">
             No subscription charges have been recorded yet.
           </p>
         ) : (
@@ -328,13 +328,13 @@ export function BillingView({
               <tbody>
                 {billingHistory.map((tx) => (
                   <tr key={tx.id} className={tableRowClass}>
-                    <td className="px-4 py-3 font-mono tabular-nums text-[#4F5E78] dark:text-[#9AA8C0]">
+                    <td className="px-4 py-3 font-mono tabular-nums text-[var(--ink-muted)]">
                       {formatDateTime(tx.recorded_at)}
                     </td>
-                    <td className="px-4 py-3 text-[#14213D] dark:text-[#E9EEF6]">
+                    <td className="px-4 py-3 text-[var(--ink)]">
                       {tx.description || 'Monthly plan payment'}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#14213D] dark:text-[#E9EEF6]">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[var(--ink)]">
                       {formatINR(Number(tx.amount))}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -349,12 +349,12 @@ export function BillingView({
       </section>
 
       {/* Link to Settings for business profile & GST details */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-[#DDD6C7] dark:border-[#26324A] bg-[#F8F5EE]/55 dark:bg-[#0D1422]/45 px-5 py-4">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/55 px-5 py-4">
         <div>
-          <p className="text-sm font-medium text-[#14213D] dark:text-[#E9EEF6]">
+          <p className="text-sm font-medium text-[var(--ink)]">
             Business name, address &amp; GST details
           </p>
-          <p className="mt-0.5 text-xs text-[#4F5E78] dark:text-[#9AA8C0]">
+          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
             These appear on your PDF invoices and are now managed in Settings.
           </p>
         </div>
