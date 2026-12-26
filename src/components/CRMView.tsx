@@ -463,17 +463,17 @@ export function CRMView({
             return (
               <div
                 key={stage}
-                className="flex min-w-[200px] flex-col rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/75 p-3"
+                className="flex min-w-[200px] flex-col rounded-[14px] border border-[#2A2F6B] bg-[#0B0E2B]/80 p-3"
               >
-                <div className="flex items-baseline justify-between border-b border-[var(--border)] pb-2">
-                  <span className="text-xs font-semibold text-[var(--ink)]">
+                <div className="flex items-baseline justify-between border-b border-[#2A2F6B]/70 pb-2">
+                  <span className="text-xs font-semibold text-white">
                     {STAGE_LABELS[stage]}
                   </span>
-                  <span className="font-mono text-[11px] tabular-nums text-[var(--ink-muted)]">
+                  <span className="font-mono text-[11px] tabular-nums text-[#38D5FF]">
                     {stageItems.length}
                   </span>
                 </div>
-                <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[var(--ink-muted)]">
+                <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#B4B8D9]">
                   {formatINR(stageTotal, false)}
                 </p>
 
@@ -483,23 +483,23 @@ export function CRMView({
                       key={c.id}
                       type="button"
                       onClick={() => openDetail(c)}
-                      className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] p-2.5 text-left hover:border-[var(--accent)] transition-colors"
+                      className="w-full rounded-[10px] border border-[#2A2F6B] bg-[#11143A] p-3 text-left hover:border-[#38D5FF] transition-colors"
                     >
-                      <p className="truncate text-xs font-semibold text-[var(--ink)]">
+                      <p className="truncate text-xs font-semibold text-white">
                         {c.name}
                       </p>
                       {c.company && (
-                        <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">
+                        <p className="mt-0.5 truncate text-[11px] text-[#B4B8D9]">
                           {c.company}
                         </p>
                       )}
-                      <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[var(--accent-text)]">
+                      <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#38D5FF]">
                         {formatINR(Number(c.deal_value || 0), false)}
                       </p>
                     </button>
                   ))}
                   {stageItems.length === 0 && (
-                    <p className="py-4 text-center text-[11px] text-[var(--ink-muted)] opacity-85">
+                    <p className="py-4 text-center text-[11px] text-[#B4B8D9]/75">
                       None yet
                     </p>
                   )}

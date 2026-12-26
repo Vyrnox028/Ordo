@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, ImagePlus, LogOut, Moon, Smartphone, Sun, User } from 'lucide-react';
+import { Building2, ImagePlus, LogOut, Moon, Smartphone, User } from 'lucide-react';
 import type { WorkspaceBootstrap } from '../shared/types.ts';
 import { apiFetch } from '../lib/api.ts';
 import { formatInvoiceNumber, formatLimit, getInitials } from '../lib/format.ts';
@@ -15,15 +15,11 @@ import {
 
 export function SettingsView({
   workspace,
-  darkMode,
-  onToggleDark,
   onWorkspaceChanged,
   onSignOut,
   onToast,
 }: {
   workspace: WorkspaceBootstrap;
-  darkMode: boolean;
-  onToggleDark: () => void;
   onWorkspaceChanged: () => void;
   onSignOut: () => void;
   onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
@@ -316,79 +312,43 @@ export function SettingsView({
       {subTab === 'appearance' && (
         <div className="max-w-2xl space-y-8">
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
+            <h2 className="text-sm font-bold text-white">
               Workspace theme
             </h2>
-            <p className="text-xs text-[var(--ink-muted)]">
-              Dark navy is the default look across Ordo. You can switch anytime on this device.
+            <p className="text-xs text-[#B4B8D9]">
+              ORDO by LUMORA runs in dark mode for crisp contrast and focus.
             </p>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!darkMode) onToggleDark();
-                }}
-                className={`flex items-start gap-3 rounded-md border p-4 text-left transition-colors ${
-                  darkMode
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]'
-                    : 'border-[var(--border)] bg-[var(--surface-sunken)]/50 text-[var(--ink-muted)] hover:border-[var(--accent)]/60'
-                }`}
-              >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#22324F] bg-[#090F1D] text-[#34D399]">
-                  <Moon className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--ink)]">
-                    Dark navy (Default)
-                  </p>
-                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                    Deep navy desk with bright emerald accents.
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (darkMode) onToggleDark();
-                }}
-                className={`flex items-start gap-3 rounded-md border p-4 text-left transition-colors ${
-                  !darkMode
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]'
-                    : 'border-[var(--border)] bg-[var(--surface-sunken)]/50 text-[var(--ink-muted)] hover:border-[var(--accent)]/60'
-                }`}
-              >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#D4CEC0] bg-[#F8F6F1] text-[#111C33]">
-                  <Sun className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-[var(--ink)]">
-                    Warm paper (Light)
-                  </p>
-                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                    Crisp paper sheet with high-contrast navy ink.
-                  </p>
-                </div>
-              </button>
-            </div>
-          </section>
-
-          <section className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-6">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--accent-text)]">
-                <Smartphone className="h-4 w-4" />
+            <div className="flex items-start gap-3.5 rounded-[14px] border border-[#2A2F6B] bg-[#0B0E2B]/80 p-4">
+              <div className="ordo-gradient-bg flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-white">
+                <Moon className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-[var(--ink)]">
-                  Install Ordo on your phone or desktop
-                </h2>
-                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                  Launch Ordo directly from your home screen or taskbar like a regular app.
+                <p className="text-sm font-bold text-white">
+                  ORDO Deep Navy (Active)
+                </p>
+                <p className="mt-0.5 text-xs text-[#B4B8D9]">
+                  Deep navy canvas (#05061A), glowing purple-blue accents, and crisp white typography.
                 </p>
               </div>
             </div>
-            <PWAInstallButton label="Install Ordo" />
+          </section>
+
+          <section className="flex flex-wrap items-center justify-between gap-4 border-t border-[#2A2F6B]/70 pt-6">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#2A2F6B] bg-[#0B0E2B] text-[#38D5FF]">
+                <Smartphone className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-white">
+                  Install ORDO on your phone or desktop
+                </h2>
+                <p className="mt-0.5 text-xs text-[#B4B8D9]">
+                  Launch ORDO directly from your home screen or taskbar like a regular app.
+                </p>
+              </div>
+            </div>
+            <PWAInstallButton label="Install ORDO" />
           </section>
         </div>
       )}

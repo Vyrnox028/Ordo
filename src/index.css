@@ -2,81 +2,54 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-:root {
-  --ordo-canvas: #F8F5EE;
-  --ordo-sheet: #FFFEFB;
-  --ordo-recessed: #F0ECE1;
-  --ordo-line: #DDD6C7;
-  --ordo-line-soft: #E9E3D6;
-  --ordo-ink: #14213D;
-  --ordo-ink-muted: #4A5A75;
-  --ordo-ink-faint: #68768E;
-  --ordo-accent: #059669;
-  --ordo-accent-text: #047857;
-  --ordo-accent-ink: #FFFFFF;
-  --ordo-accent-soft: #ECFDF5;
-  --ordo-grid: rgba(20, 33, 61, 0.045);
-  --ordo-grid-rule: rgba(5, 150, 105, 0.06);
-
-  --bg: var(--ordo-canvas);
-  --surface: var(--ordo-sheet);
-  --surface-sunken: var(--ordo-recessed);
-  --border: var(--ordo-line);
-  --border-subtle: var(--ordo-line-soft);
-  --ink: var(--ordo-ink);
-  --ink-muted: var(--ordo-ink-muted);
-  --accent: var(--ordo-accent);
-  --accent-text: var(--ordo-accent-text);
-  --accent-ink: var(--ordo-accent-ink);
-  --accent-soft: var(--ordo-accent-soft);
-  --header-bg: rgba(248, 245, 238, 0.94);
-  --glow-emerald: rgba(16, 185, 129, 0.14);
-  --glow-navy: rgba(20, 33, 61, 0.08);
-}
-
+/* Dark-only ORDO by LUMORA palette */
+:root,
 html.dark {
-  --ordo-canvas: #090F1D;
-  --ordo-sheet: #0F182A;
-  --ordo-recessed: #15223B;
-  --ordo-line: #22324F;
-  --ordo-line-soft: #1B2942;
-  --ordo-ink: #F3F6FB;
-  --ordo-ink-muted: #B4C2DA;
-  --ordo-ink-faint: #8496B4;
-  --ordo-accent: #10B981;
-  --ordo-accent-text: #34D399;
-  --ordo-accent-ink: #052E20;
-  --ordo-accent-soft: rgba(16, 185, 129, 0.14);
-  --ordo-grid: rgba(243, 246, 251, 0.036);
-  --ordo-grid-rule: rgba(16, 185, 129, 0.055);
+  color-scheme: dark;
 
-  --bg: var(--ordo-canvas);
-  --surface: var(--ordo-sheet);
-  --surface-sunken: var(--ordo-recessed);
-  --border: var(--ordo-line);
-  --border-subtle: var(--ordo-line-soft);
-  --ink: var(--ordo-ink);
-  --ink-muted: var(--ordo-ink-muted);
-  --accent: var(--ordo-accent);
-  --accent-text: var(--ordo-accent-text);
-  --accent-ink: var(--ordo-accent-ink);
-  --accent-soft: var(--ordo-accent-soft);
-  --header-bg: rgba(9, 15, 29, 0.92);
-  --glow-emerald: rgba(16, 185, 129, 0.18);
-  --glow-navy: rgba(59, 130, 246, 0.10);
+  --ordo-canvas: #05061A;
+  --ordo-sheet: #11143A;
+  --ordo-recessed: #0B0E2B;
+  --ordo-line: #2A2F6B;
+  --ordo-line-soft: rgba(42, 47, 107, 0.55);
+  --ordo-ink: #FFFFFF;
+  --ordo-ink-muted: #B4B8D9;
+  --ordo-ink-faint: #848AB8;
+  --ordo-accent: #3B82F6;
+  --ordo-accent-text: #38D5FF;
+  --ordo-accent-ink: #FFFFFF;
+  --ordo-accent-soft: rgba(139, 61, 255, 0.16);
+  --ordo-purple: #8B3DFF;
+  --ordo-blue: #3B82F6;
+  --ordo-cyan: #38D5FF;
+  --ordo-gradient: linear-gradient(90deg, #8B3DFF 0%, #3B82F6 52%, #38D5FF 100%);
+  --ordo-gradient-hover: linear-gradient(90deg, #9B58FF 0%, #4E91FF 52%, #5BE0FF 100%);
+
+  --bg: #05061A;
+  --surface: #11143A;
+  --surface-sunken: #0B0E2B;
+  --border: #2A2F6B;
+  --border-subtle: rgba(42, 47, 107, 0.55);
+  --ink: #FFFFFF;
+  --ink-muted: #B4B8D9;
+  --accent: #3B82F6;
+  --accent-text: #38D5FF;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(139, 61, 255, 0.16);
+  --header-bg: rgba(5, 6, 26, 0.78);
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: var(--ordo-canvas);
-    color: var(--ordo-ink);
+    background-color: #05061A;
+    color: #FFFFFF;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
@@ -95,41 +68,57 @@ html.dark {
   }
 
   :focus-visible {
-    outline: 2px solid var(--ordo-accent);
+    outline: 2px solid #38D5FF;
     outline-offset: 2px;
   }
 }
 
-/* Subtle ledger grid canvas */
+/* Cosmic deep-navy backdrop with soft purple and blue glowing curves */
 .ledger-canvas {
-  background-color: var(--ordo-canvas);
+  position: relative;
+  background-color: #05061A;
   background-image:
-    linear-gradient(to right, var(--ordo-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ordo-grid) 1px, transparent 1px);
-  background-size: 32px 32px;
+    radial-gradient(ellipse 60% 48% at 15% 8%, rgba(139, 61, 255, 0.22), transparent 68%),
+    radial-gradient(ellipse 58% 45% at 88% 12%, rgba(56, 213, 255, 0.16), transparent 66%),
+    radial-gradient(ellipse 65% 50% at 52% 100%, rgba(59, 130, 246, 0.14), transparent 70%);
+  overflow-x: clip;
 }
 
-/* Soft ambient gradient glow for the sign-in showcase backdrop */
 .auth-glow-backdrop {
   position: relative;
   overflow-x: clip;
 }
-.auth-glow-backdrop::before {
-  content: '';
+
+/* Soft curved glowing light ribbons */
+.ordo-glow-curves {
   position: fixed;
-  inset: -120px 0 auto 0;
-  height: 520px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 55% 65% at 22% 18%, var(--glow-emerald), transparent 72%),
-    radial-gradient(ellipse 48% 55% at 82% 12%, var(--glow-navy), transparent 72%);
   z-index: 0;
+  overflow: hidden;
 }
 
-/* Subtle horizontal ledger ruling for sheet interiors */
-.ledger-ruled {
-  background-image: linear-gradient(to bottom, transparent 31px, var(--ordo-grid) 32px);
-  background-size: 100% 32px;
+/* Brand gradient utilities */
+.ordo-gradient-bg {
+  background-image: linear-gradient(90deg, #8B3DFF 0%, #3B82F6 52%, #38D5FF 100%);
+}
+.ordo-gradient-bg:hover:not(:disabled) {
+  background-image: linear-gradient(90deg, #9A55FF 0%, #4E91FF 52%, #5BE0FF 100%);
+}
+
+.ordo-gradient-text {
+  background-image: linear-gradient(90deg, #8B3DFF 0%, #3B82F6 50%, #38D5FF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ordo-card {
+  background-color: #11143A;
+  border: 1px solid #2A2F6B;
+  border-radius: 14px;
 }
 
 .tabular-nums {
@@ -160,7 +149,7 @@ html.dark {
   animation: ordoFadeUp 500ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
 }
 
-/* Smooth folder-tab strip scrolling on mobile */
+/* Smooth tab strip scrolling on mobile */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

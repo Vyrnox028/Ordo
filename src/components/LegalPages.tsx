@@ -1,5 +1,5 @@
 import { ArrowLeft, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
-import { OrdoLogo } from './OrdoLogo.tsx';
+import { CosmicGlowCurves, OrdoLogo } from './OrdoLogo.tsx';
 import { secondaryButtonClass } from './ui.tsx';
 
 export type LegalPageKey = 'privacy' | 'terms' | 'refund' | 'contact';
@@ -15,7 +15,7 @@ export function LegalPage({
   page,
   onNavigatePage,
   onBack,
-  backLabel = 'Back to Ordo',
+  backLabel = 'Back to ORDO',
 }: {
   page: LegalPageKey;
   onNavigatePage: (next: LegalPageKey) => void;
@@ -23,14 +23,15 @@ export function LegalPage({
   backLabel?: string;
 }) {
   return (
-    <div className="ledger-canvas min-h-screen flex flex-col text-[var(--ink)]">
-      <header className="border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="ledger-canvas relative min-h-screen overflow-x-clip flex flex-col text-white">
+      <CosmicGlowCurves />
+      <header className="relative z-10 border-b border-[#2A2F6B] bg-[#05061A]/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
           <button
             type="button"
             onClick={onBack}
             className="flex items-center focus:outline-none whitespace-nowrap shrink-0"
-            aria-label="Return to Ordo"
+            aria-label="Return to ORDO"
           >
             <OrdoLogo size="md" />
           </button>
@@ -41,8 +42,8 @@ export function LegalPage({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
-        <div className="mb-6 flex flex-wrap items-center gap-1 border-b border-[var(--border)]">
+      <main className="relative z-10 mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <div className="mb-6 flex flex-wrap items-center gap-2">
           {LEGAL_NAV.map((item) => {
             const active = item.id === page;
             return (
@@ -50,10 +51,10 @@ export function LegalPage({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigatePage(item.id)}
-                className={`rounded-t-md border px-3.5 py-2 text-xs font-medium whitespace-nowrap -mb-px transition-colors ${
+                className={`rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
                   active
-                    ? 'border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] text-[var(--ink)]'
-                    : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                    ? 'ordo-gradient-bg text-white shadow-[0_6px_20px_-6px_rgba(139,61,255,0.6)]'
+                    : 'border border-[#2A2F6B] bg-[#11143A]/80 text-[#B4B8D9] hover:border-[#38D5FF]/60 hover:text-white'
                 }`}
               >
                 {item.label}
@@ -62,8 +63,8 @@ export function LegalPage({
           })}
         </div>
 
-        <article className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-9 space-y-6">
-          <div className="rounded-md border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-[var(--ink)]">
+        <article className="rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-6 sm:p-9 space-y-6">
+          <div className="rounded-[10px] border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-100">
             <span className="font-semibold">Draft for review:</span> Replace the bracketed{' '}
             <span className="font-mono">[PLACEHOLDER]</span> details below with your verified business
             and legal information before publishing publicly.
@@ -76,9 +77,9 @@ export function LegalPage({
         </article>
       </main>
 
-      <footer className="border-t border-[var(--border)] py-5">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 text-xs text-[var(--ink-muted)]">
-          <span>[PLACEHOLDER: Your Legal Business Name] · Ordo</span>
+      <footer className="relative z-10 border-t border-[#2A2F6B] py-5">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 text-xs text-[#B4B8D9]">
+          <span>[PLACEHOLDER: Your Legal Business Name] · ORDO</span>
           <span>Last updated: [PLACEHOLDER: Month DD, YYYY]</span>
         </div>
       </footer>

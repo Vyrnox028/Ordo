@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -13,10 +15,13 @@ import {
   ArrowRight,
   BarChart3,
   CheckSquare,
+  Clock,
   FolderPlus,
   Plus,
   Receipt,
+  UserPlus,
   Users,
+  Wallet,
 } from 'lucide-react';
 import type {
   AnalyticsData,
@@ -92,9 +97,9 @@ export function DashboardView({
   if (loading && !summary) {
     return (
       <div className="space-y-6">
-        <div className="space-y-2 border-b border-[var(--border)] pb-5">
-          <div className="h-3 w-48 animate-pulse rounded bg-[var(--surface-sunken)]" />
-          <div className="h-7 w-56 animate-pulse rounded bg-[var(--surface-sunken)]" />
+        <div className="space-y-2 border-b border-[#2A2F6B]/70 pb-5">
+          <div className="h-3 w-48 animate-pulse rounded bg-[#11143A]" />
+          <div className="h-7 w-56 animate-pulse rounded bg-[#11143A]" />
         </div>
         <LoadingStatGrid count={4} />
         <LoadingRows rows={5} />
@@ -141,13 +146,13 @@ export function DashboardView({
   const hasStageData = Boolean(detailed?.stageFunnel.some((item) => item.count > 0));
 
   const paymentsBarData = [
-    { label: 'Collected', amount: s.revenueCollected, fill: '#10B981' },
-    { label: 'Waiting payment', amount: s.pendingPayments, fill: '#F59E0B' },
+    { label: 'Collected', amount: s.revenueCollected, fill: 'url(#ordo-bar-grad)' },
+    { label: 'Waiting', amount: s.pendingPayments, fill: '#F59E0B' },
   ];
 
   const onTrackTasks = Math.max(0, s.tasksDue - s.overdueTasks);
   const taskChartData = [
-    { label: 'On track', count: onTrackTasks, fill: '#10B981' },
+    { label: 'On track', count: onTrackTasks, fill: '#38D5FF' },
     { label: 'Overdue', count: s.overdueTasks, fill: '#F43F5E' },
   ];
 
@@ -157,7 +162,7 @@ export function DashboardView({
   }));
 
   return (
-    <div className="ordo-fade-in space-y-8">
+    <div className="ordo-fade-in space-y-6">
       <PageHeader
         meta={
           <>
@@ -204,101 +209,108 @@ export function DashboardView({
         }
       />
 
-      {/* 4-column clickable ledger KPI strip */}
-      <section className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 divide-[var(--border)] rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/55 overflow-hidden">
-        <div className="sm:border-r sm:border-b lg:border-b-0 border-[var(--border)]">
-          <StatCard
-            label="Money collected"
-            value={formatINR(s.revenueCollected)}
-            hint="Confirmed paid invoices"
-            tone={s.revenueCollected > 0 ? 'accent' : 'default'}
-            onClick={() => onNavigate('transactions')}
-          />
-        </div>
-        <div className="lg:border-r sm:border-b lg:border-b-0 border-[var(--border)]">
-          <StatCard
-            label="Waiting for payment"
-            value={formatINR(s.pendingPayments)}
-            hint={`${s.totalInvoices} total invoice${s.totalInvoices === 1 ? '' : 's'}`}
-            tone={s.pendingPayments > 0 ? 'warning' : 'default'}
-            onClick={() => onNavigate('transactions')}
-          />
-        </div>
-        <div className="sm:border-r border-[var(--border)]">
-          <StatCard
-            label="New leads (30 days)"
-            value={s.newLeads.toLocaleString('en-IN')}
-            hint={`${s.totalContacts} total contact${s.totalContacts === 1 ? '' : 's'}`}
-            onClick={() => onNavigate('crm')}
-          />
-        </div>
-        <div>
-          <StatCard
-            label="Open tasks"
-            value={s.tasksDue.toLocaleString('en-IN')}
-            hint={
-              s.overdueTasks > 0
-                ? `${s.overdueTasks} overdue — needs attention`
-                : 'Nothing overdue right now'
-            }
-            tone={s.overdueTasks > 0 ? 'danger' : 'default'}
-            onClick={() => onNavigate('tasks')}
-          />
-        </div>
+      {/* 4 stat cards in #11143A with #2A2F6B borders and 14px corners */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Money collected"
+          value={formatINR(s.revenueCollected)}
+          hint="Confirmed paid invoices"
+          tone={s.revenueCollected > 0 ? 'accent' : 'default'}
+          icon={<Wallet className="h-4 w-4 text-[#38D5FF]" />}
+          onClick={() => onNavigate('transactions')}
+        />
+        <StatCard
+          label="Waiting for payment"
+          value={formatINR(s.pendingPayments)}
+          hint={`${s.totalInvoices} total invoice${s.totalInvoices === 1 ? '' : 's'}`}
+          tone={s.pendingPayments > 0 ? 'warning' : 'default'}
+          icon={<Clock className="h-4 w-4 text-[#8B4DFF]" />}
+          onClick={() => onNavigate('transactions')}
+        />
+        <StatCard
+          label="New leads (30 days)"
+          value={s.newLeads.toLocaleString('en-IN')}
+          hint={`${s.totalContacts} total contact${s.totalContacts === 1 ? '' : 's'}`}
+          icon={<UserPlus className="h-4 w-4 text-[#3B82F6]" />}
+          onClick={() => onNavigate('crm')}
+        />
+        <StatCard
+          label="Open tasks"
+          value={s.tasksDue.toLocaleString('en-IN')}
+          hint={
+            s.overdueTasks > 0
+              ? `${s.overdueTasks} overdue — needs attention`
+              : 'Nothing overdue right now'
+          }
+          tone={s.overdueTasks > 0 ? 'danger' : 'default'}
+          icon={<CheckSquare className="h-4 w-4 text-[#38D5FF]" />}
+          onClick={() => onNavigate('tasks')}
+        />
       </section>
 
       {isBrandNewWorkspace ? (
         <EmptyState
           icon={<FolderPlus className="h-5 w-5" />}
-          title="Your office ledger is ready for your first record"
-          description="Ordo starts completely blank with zero sample data. Add a real customer lead, create a task, or issue an invoice and your charts will update right away."
+          title="Your ORDO workspace is ready for your first record"
+          description="Your account starts completely blank with zero sample data. Add a real customer lead, create a task, or issue an invoice and your charts will update right away."
           actionLabel="Add first lead"
           onAction={() => onNavigate('crm')}
           secondaryLabel="Invite team member"
           onSecondary={() => onNavigate('team')}
         />
       ) : (
-        /* Real-data Recharts section */
-        <section className="grid gap-6 lg:grid-cols-2">
-          {/* Chart 1: Payments Overview or 6-Month Sales Trend */}
-          <div className="rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/35 p-5 min-w-0">
-            <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+        /* Real-data business overview charts */
+        <section className="grid gap-5 lg:grid-cols-12">
+          {/* Primary gradient Business Overview Chart */}
+          <div className="lg:col-span-7 rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5 min-w-0">
+            <div className="flex items-start justify-between gap-3 border-b border-[#2A2F6B]/70 pb-3">
               <div>
-                <h2 className="text-sm font-semibold text-[var(--ink)]">
-                  {hasTrendData ? '6-month billing trend' : 'Payments snapshot'}
+                <h2 className="text-sm font-bold text-white">
+                  {hasTrendData ? 'Business overview (6-month trend)' : 'Payments overview'}
                 </h2>
-                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                <p className="mt-0.5 text-xs text-[#B4B8D9]">
                   {hasTrendData
-                    ? 'Paid vs waiting invoices by month'
+                    ? 'Collected vs waiting invoices by month'
                     : 'Total collected compared with open invoices'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate(hasTrendData ? 'analytics' : 'transactions')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#38D5FF] hover:underline whitespace-nowrap shrink-0"
               >
                 <span>{hasTrendData ? 'Full reports' : 'Open invoices'}</span>
                 <ArrowRight className="h-3 w-3" />
               </button>
             </div>
 
-            <div className="mt-4 h-60">
+            <div className="mt-4 h-64">
               {hasTrendData && detailed ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
+                  <AreaChart
                     data={detailed.salesTrends}
-                    margin={{ top: 8, right: 8, left: 0, bottom: 4 }}
+                    margin={{ top: 10, right: 10, left: -4, bottom: 4 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+                    <defs>
+                      <linearGradient id="ordo-dash-stroke" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#8B3DFF" />
+                        <stop offset="50%" stopColor="#3B82F6" />
+                        <stop offset="100%" stopColor="#38D5FF" />
+                      </linearGradient>
+                      <linearGradient id="ordo-dash-fill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.45" />
+                        <stop offset="100%" stopColor="#8B3DFF" stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#2A2F6B" vertical={false} opacity={0.55} />
                     <XAxis
                       dataKey="month"
-                      tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
-                      axisLine={{ stroke: 'var(--border)' }}
+                      tick={{ fontSize: 11, fill: '#B4B8D9' }}
+                      axisLine={{ stroke: '#2A2F6B' }}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                      tick={{ fontSize: 11, fill: '#B4B8D9' }}
                       axisLine={false}
                       tickLine={false}
                       tickFormatter={(v) => `₹${Math.round(Number(v) / 1000)}k`}
@@ -306,32 +318,54 @@ export function DashboardView({
                     <Tooltip
                       formatter={(val) => formatINR(Number(val))}
                       contentStyle={{
-                        backgroundColor: 'var(--surface)',
-                        borderColor: 'var(--border)',
-                        borderRadius: '6px',
+                        backgroundColor: '#11143A',
+                        borderColor: '#2A2F6B',
+                        borderRadius: '10px',
                         fontSize: '12px',
-                        color: 'var(--ink)',
+                        color: '#FFFFFF',
                       }}
                     />
-                    <Bar dataKey="paid" name="Collected" fill="#10B981" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="pending" name="Waiting" fill="#F59E0B" radius={[3, 3, 0, 0]} />
-                  </BarChart>
+                    <Area
+                      type="monotone"
+                      dataKey="paid"
+                      name="Collected"
+                      stroke="url(#ordo-dash-stroke)"
+                      strokeWidth={2.5}
+                      fill="url(#ordo-dash-fill)"
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="pending"
+                      name="Waiting"
+                      stroke="#F59E0B"
+                      strokeWidth={1.8}
+                      fill="#F59E0B"
+                      fillOpacity={0.08}
+                    />
+                  </AreaChart>
                 </ResponsiveContainer>
               ) : hasMoneyData ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={paymentsBarData}
-                    margin={{ top: 8, right: 16, left: 0, bottom: 4 }}
+                    margin={{ top: 10, right: 16, left: -4, bottom: 4 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+                    <defs>
+                      <linearGradient id="ordo-bar-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#38D5FF" />
+                        <stop offset="55%" stopColor="#3B82F6" />
+                        <stop offset="100%" stopColor="#8B3DFF" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#2A2F6B" vertical={false} opacity={0.55} />
                     <XAxis
                       dataKey="label"
-                      tick={{ fontSize: 12, fill: 'var(--ink-muted)' }}
-                      axisLine={{ stroke: 'var(--border)' }}
+                      tick={{ fontSize: 12, fill: '#B4B8D9' }}
+                      axisLine={{ stroke: '#2A2F6B' }}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                      tick={{ fontSize: 11, fill: '#B4B8D9' }}
                       axisLine={false}
                       tickLine={false}
                       tickFormatter={(v) =>
@@ -341,14 +375,14 @@ export function DashboardView({
                     <Tooltip
                       formatter={(val) => formatINR(Number(val))}
                       contentStyle={{
-                        backgroundColor: 'var(--surface)',
-                        borderColor: 'var(--border)',
-                        borderRadius: '6px',
+                        backgroundColor: '#11143A',
+                        borderColor: '#2A2F6B',
+                        borderRadius: '10px',
                         fontSize: '12px',
-                        color: 'var(--ink)',
+                        color: '#FFFFFF',
                       }}
                     />
-                    <Bar dataKey="amount" name="Amount" radius={[3, 3, 0, 0]} maxBarSize={76}>
+                    <Bar dataKey="amount" name="Amount" radius={[6, 6, 0, 0]} maxBarSize={76}>
                       {paymentsBarData.map((entry) => (
                         <Cell key={entry.label} fill={entry.fill} />
                       ))}
@@ -356,12 +390,12 @@ export function DashboardView({
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-full flex-col items-center justify-center rounded-md border border-dashed border-[var(--border)] px-4 text-center">
-                  <Receipt className="h-5 w-5 text-[var(--ink-muted)]" />
-                  <p className="mt-2 text-sm font-medium text-[var(--ink)]">
+                <div className="flex h-full flex-col items-center justify-center rounded-[12px] border border-dashed border-[#2A2F6B] px-4 text-center">
+                  <Receipt className="h-5 w-5 text-[#B4B8D9]" />
+                  <p className="mt-2 text-sm font-semibold text-white">
                     No invoices recorded yet
                   </p>
-                  <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                  <p className="mt-1 text-xs text-[#B4B8D9]">
                     Create your first invoice to see payment totals here.
                   </p>
                   <button
@@ -376,14 +410,14 @@ export function DashboardView({
             </div>
           </div>
 
-          {/* Chart 2: Pipeline Stages (when Business analytics available) or Open Tasks Health */}
-          <div className="rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/35 p-5 min-w-0">
-            <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+          {/* Secondary chart: Contacts by stage or Task workload */}
+          <div className="lg:col-span-5 rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5 min-w-0">
+            <div className="flex items-start justify-between gap-3 border-b border-[#2A2F6B]/70 pb-3">
               <div>
-                <h2 className="text-sm font-semibold text-[var(--ink)]">
+                <h2 className="text-sm font-bold text-white">
                   {hasStageData ? 'Contacts by stage' : 'Task workload'}
                 </h2>
-                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                <p className="mt-0.5 text-xs text-[#B4B8D9]">
                   {hasStageData
                     ? 'Where your leads and customers currently sit'
                     : 'Open tasks that are on track vs overdue'}
@@ -392,76 +426,88 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={() => onNavigate(hasStageData ? 'crm' : 'tasks')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#38D5FF] hover:underline whitespace-nowrap shrink-0"
               >
                 <span>{hasStageData ? 'Open CRM' : 'Open tasks'}</span>
                 <ArrowRight className="h-3 w-3" />
               </button>
             </div>
 
-            <div className="mt-4 h-60">
+            <div className="mt-4 h-64">
               {hasStageData ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={stageChartData}
-                    margin={{ top: 8, right: 8, left: -12, bottom: 4 }}
+                    margin={{ top: 10, right: 8, left: -12, bottom: 4 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+                    <defs>
+                      <linearGradient id="ordo-stage-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#38D5FF" />
+                        <stop offset="100%" stopColor="#8B3DFF" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#2A2F6B" vertical={false} opacity={0.55} />
                     <XAxis
                       dataKey="label"
-                      tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
-                      axisLine={{ stroke: 'var(--border)' }}
+                      tick={{ fontSize: 11, fill: '#B4B8D9' }}
+                      axisLine={{ stroke: '#2A2F6B' }}
                       tickLine={false}
                     />
                     <YAxis
                       allowDecimals={false}
-                      tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                      tick={{ fontSize: 11, fill: '#B4B8D9' }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
                       formatter={(val) => [`${val} contact${Number(val) === 1 ? '' : 's'}`, 'Count']}
                       contentStyle={{
-                        backgroundColor: 'var(--surface)',
-                        borderColor: 'var(--border)',
-                        borderRadius: '6px',
+                        backgroundColor: '#11143A',
+                        borderColor: '#2A2F6B',
+                        borderRadius: '10px',
                         fontSize: '12px',
-                        color: 'var(--ink)',
+                        color: '#FFFFFF',
                       }}
                     />
-                    <Bar dataKey="count" name="Contacts" fill="#60A5FA" radius={[3, 3, 0, 0]} maxBarSize={44} />
+                    <Bar
+                      dataKey="count"
+                      name="Contacts"
+                      fill="url(#ordo-stage-grad)"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={44}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               ) : hasTaskChartData ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={taskChartData}
-                    margin={{ top: 8, right: 16, left: -12, bottom: 4 }}
+                    margin={{ top: 10, right: 16, left: -12, bottom: 4 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#2A2F6B" vertical={false} opacity={0.55} />
                     <XAxis
                       dataKey="label"
-                      tick={{ fontSize: 12, fill: 'var(--ink-muted)' }}
-                      axisLine={{ stroke: 'var(--border)' }}
+                      tick={{ fontSize: 12, fill: '#B4B8D9' }}
+                      axisLine={{ stroke: '#2A2F6B' }}
                       tickLine={false}
                     />
                     <YAxis
                       allowDecimals={false}
-                      tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                      tick={{ fontSize: 11, fill: '#B4B8D9' }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
                       formatter={(val) => [`${val} task${Number(val) === 1 ? '' : 's'}`, 'Count']}
                       contentStyle={{
-                        backgroundColor: 'var(--surface)',
-                        borderColor: 'var(--border)',
-                        borderRadius: '6px',
+                        backgroundColor: '#11143A',
+                        borderColor: '#2A2F6B',
+                        borderRadius: '10px',
                         fontSize: '12px',
-                        color: 'var(--ink)',
+                        color: '#FFFFFF',
                       }}
                     />
-                    <Bar dataKey="count" name="Tasks" radius={[3, 3, 0, 0]} maxBarSize={76}>
+                    <Bar dataKey="count" name="Tasks" radius={[6, 6, 0, 0]} maxBarSize={72}>
                       {taskChartData.map((entry) => (
                         <Cell key={entry.label} fill={entry.fill} />
                       ))}
@@ -469,16 +515,16 @@ export function DashboardView({
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-full flex-col items-center justify-center rounded-md border border-dashed border-[var(--border)] px-4 text-center">
+                <div className="flex h-full flex-col items-center justify-center rounded-[12px] border border-dashed border-[#2A2F6B] px-4 text-center">
                   {canViewDetailed ? (
-                    <BarChart3 className="h-5 w-5 text-[var(--ink-muted)]" />
+                    <BarChart3 className="h-5 w-5 text-[#B4B8D9]" />
                   ) : (
-                    <CheckSquare className="h-5 w-5 text-[var(--ink-muted)]" />
+                    <CheckSquare className="h-5 w-5 text-[#B4B8D9]" />
                   )}
-                  <p className="mt-2 text-sm font-medium text-[var(--ink)]">
+                  <p className="mt-2 text-sm font-semibold text-white">
                     {canViewDetailed ? 'No contacts or tasks yet' : 'No open tasks right now'}
                   </p>
-                  <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                  <p className="mt-1 text-xs text-[#B4B8D9]">
                     Add a task or customer follow-up to track your team workload here.
                   </p>
                   <button
@@ -495,17 +541,17 @@ export function DashboardView({
         </section>
       )}
 
-      {/* Lower two-column ledger */}
-      <div className="grid gap-8 lg:grid-cols-2">
-        <section className="min-w-0">
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
+      {/* Lower two-column cards: Upcoming Tasks & Team Activity */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className="rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5 min-w-0">
+          <div className="flex items-center justify-between border-b border-[#2A2F6B]/70 pb-3">
+            <h2 className="text-sm font-bold text-white">
               Upcoming tasks
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('tasks')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#38D5FF] hover:underline"
             >
               <span>See all tasks</span>
               <ArrowRight className="h-3 w-3" />
@@ -513,25 +559,25 @@ export function DashboardView({
           </div>
 
           {s.upcomingTasks.length === 0 ? (
-            <div className="flex items-center justify-between gap-4 py-7 text-sm text-[var(--ink-muted)]">
+            <div className="flex items-center justify-between gap-4 py-7 text-sm text-[#B4B8D9]">
               <span>You have no upcoming tasks due.</span>
               <button
                 type="button"
                 onClick={() => onNavigate('tasks')}
-                className="font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
+                className="font-medium text-[#38D5FF] hover:underline whitespace-nowrap"
               >
                 Add task
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-[var(--border-subtle)]">
+            <div className="divide-y divide-[#2A2F6B]/55">
               {s.upcomingTasks.map((task) => (
                 <div key={task.id} className="flex items-center justify-between gap-4 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[var(--ink)]">
+                    <p className="truncate text-sm font-medium text-white">
                       {task.title}
                     </p>
-                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                    <p className="mt-0.5 text-xs text-[#B4B8D9]">
                       <span className="tabular-nums">
                         {task.due_at ? formatDateTime(task.due_at) : 'No deadline'}
                       </span>{' '}
@@ -545,15 +591,15 @@ export function DashboardView({
           )}
         </section>
 
-        <section className="min-w-0">
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
-              Recent updates
+        <section className="rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5 min-w-0">
+          <div className="flex items-center justify-between border-b border-[#2A2F6B]/70 pb-3">
+            <h2 className="text-sm font-bold text-white">
+              Team activity
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('team')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#38D5FF] hover:underline"
             >
               <span>See history</span>
               <ArrowRight className="h-3 w-3" />
@@ -561,30 +607,30 @@ export function DashboardView({
           </div>
 
           {s.recentActivity.length === 0 ? (
-            <div className="flex items-center justify-between gap-4 py-7 text-sm text-[var(--ink-muted)]">
-              <span>Updates will appear here as your team works in Ordo.</span>
+            <div className="flex items-center justify-between gap-4 py-7 text-sm text-[#B4B8D9]">
+              <span>Updates will appear here as your team works in ORDO.</span>
               <button
                 type="button"
                 onClick={() => onNavigate('team')}
-                className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
+                className="inline-flex items-center gap-1 font-medium text-[#38D5FF] hover:underline whitespace-nowrap"
               >
                 <Users className="h-3.5 w-3.5" />
                 <span>Team</span>
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-[var(--border-subtle)]">
+            <div className="divide-y divide-[#2A2F6B]/55">
               {s.recentActivity.map((log) => (
                 <div key={log.id} className="flex items-start justify-between gap-4 py-3">
                   <div className="min-w-0">
-                    <p className="text-sm text-[var(--ink)]">
-                      <span className="font-medium">{log.actor_name || 'Ordo'}</span>{' '}
-                      <span className="text-[var(--ink-muted)]">
+                    <p className="text-sm text-white">
+                      <span className="font-semibold">{log.actor_name || 'ORDO'}</span>{' '}
+                      <span className="text-[#B4B8D9]">
                         {formatActivityAction(log.action).toLowerCase()}
                       </span>
                     </p>
                   </div>
-                  <span className="font-mono text-[11px] tabular-nums text-[var(--ink-muted)] whitespace-nowrap shrink-0">
+                  <span className="font-mono text-[11px] tabular-nums text-[#B4B8D9] whitespace-nowrap shrink-0">
                     {formatDateTime(log.created_at)}
                   </span>
                 </div>

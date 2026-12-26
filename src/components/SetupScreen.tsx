@@ -5,13 +5,11 @@ import {
   Copy,
   Database,
   KeyRound,
-  Moon,
   RefreshCw,
   ShieldCheck,
-  Sun,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
-import { OrdoLogo } from './OrdoLogo.tsx';
+import { CosmicGlowCurves, OrdoLogo } from './OrdoLogo.tsx';
 import { primaryButtonClass, secondaryButtonClass } from './ui.tsx';
 
 interface ConfigStatusResponse {
@@ -75,13 +73,9 @@ const RAZORPAY_KEYS = [
 export function SetupScreen({
   serverConfigured,
   clientConfigured,
-  darkMode,
-  onToggleDark,
 }: {
   serverConfigured: boolean;
   clientConfigured: boolean;
-  darkMode: boolean;
-  onToggleDark: () => void;
 }) {
   const [schemaSql, setSchemaSql] = useState<string>('');
   const [copiedSql, setCopiedSql] = useState(false);
@@ -156,44 +150,37 @@ export function SetupScreen({
   const keyFlags = status?.keys || {};
 
   return (
-    <div className="ledger-canvas min-h-screen text-[var(--ink)]">
-      <header className="border-b border-[var(--border)] bg-[var(--surface-sunken)]/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="ledger-canvas relative min-h-screen overflow-x-clip text-white">
+      <CosmicGlowCurves />
+      <header className="relative z-10 border-b border-[#2A2F6B] bg-[#05061A]/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <OrdoLogo size="md" />
           <div className="flex items-center gap-2 shrink-0">
             <div className="hidden sm:block">
               <PWAInstallButton />
             </div>
-            <button
-              type="button"
-              onClick={onToggleDark}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)]"
-              aria-label="Toggle light or dark mode"
-            >
-              {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-        <div className="flex items-end gap-1 px-1 -mb-6">
-          <div className="rounded-t-md border border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] -mb-px z-10">
+      <main className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center rounded-full ordo-gradient-bg px-3.5 py-1.5 text-xs font-semibold text-white">
             Account connection setup
-          </div>
+          </span>
         </div>
 
-        <div className="rounded-b-lg rounded-tr-lg border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8 space-y-7">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--border)] pb-6">
+        <div className="rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5 sm:p-8 space-y-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-[#2A2F6B] pb-6">
             <div className="max-w-2xl">
-              <p className="text-xs font-medium text-[var(--accent-text)]">
+              <p className="text-xs font-semibold ordo-gradient-text">
                 One Workspace. Complete Control.
               </p>
-              <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)]">
+              <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
                 Connect your Supabase database
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
-                Ordo keeps your business records inside your own Supabase project with zero demo data. Online payment keys can be added later — until then, invoices stay waiting for payment and paid upgrades remain paused.
+              <p className="mt-2 text-sm leading-relaxed text-[#B4B8D9]">
+                ORDO keeps your business records inside your own Supabase project with zero demo data. Online payment keys can be added later — until then, invoices stay waiting for payment and paid upgrades remain paused.
               </p>
             </div>
 

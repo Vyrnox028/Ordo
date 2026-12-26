@@ -150,8 +150,8 @@ export function AnalyticsView({
         }
       />
 
-      {/* 3-column ledger metrics */}
-      <section className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-y-0 sm:divide-x divide-[var(--border)] rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/55 overflow-hidden">
+      {/* 3-column metrics */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           label="Lead conversion rate"
           value={`${data.conversionRate}%`}
@@ -180,25 +180,32 @@ export function AnalyticsView({
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/35 p-5 min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
+          <section className="rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5 min-w-0">
+            <h2 className="text-sm font-bold text-white">
               Sales over the last 6 months
             </h2>
-            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+            <p className="mt-0.5 text-xs text-[#B4B8D9]">
               Collected vs waiting invoice amounts (INR)
             </p>
             <div className="mt-4 h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.salesTrends} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+                  <defs>
+                    <linearGradient id="ordo-analytics-paid" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#38D5FF" />
+                      <stop offset="55%" stopColor="#3B82F6" />
+                      <stop offset="100%" stopColor="#8B3DFF" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#2A2F6B" vertical={false} opacity={0.55} />
                   <XAxis
                     dataKey="month"
-                    tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
-                    axisLine={{ stroke: 'var(--border)' }}
+                    tick={{ fontSize: 11, fill: '#B4B8D9' }}
+                    axisLine={{ stroke: '#2A2F6B' }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                    tick={{ fontSize: 11, fill: '#B4B8D9' }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) =>
@@ -208,56 +215,62 @@ export function AnalyticsView({
                   <Tooltip
                     formatter={(value: unknown) => formatINR(Number(value || 0), false)}
                     contentStyle={{
-                      backgroundColor: 'var(--surface)',
-                      borderColor: 'var(--border)',
-                      borderRadius: '6px',
-                      color: 'var(--ink)',
+                      backgroundColor: '#11143A',
+                      borderColor: '#2A2F6B',
+                      borderRadius: '10px',
+                      color: '#FFFFFF',
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="paid" name="Collected" fill="#10B981" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="pending" name="Waiting" fill="#F59E0B" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="paid" name="Collected" fill="url(#ordo-analytics-paid)" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="pending" name="Waiting" fill="#F59E0B" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </section>
 
-          <section className="rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/35 p-5 min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
+          <section className="rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5 min-w-0">
+            <h2 className="text-sm font-bold text-white">
               Contacts by stage
             </h2>
-            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+            <p className="mt-0.5 text-xs text-[#B4B8D9]">
               How many people are in each stage right now
             </p>
             <div className="mt-4 h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={funnelData} layout="vertical" margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" horizontal={false} />
+                  <defs>
+                    <linearGradient id="ordo-analytics-stage" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#8B3DFF" />
+                      <stop offset="100%" stopColor="#38D5FF" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#2A2F6B" horizontal={false} opacity={0.55} />
                   <XAxis
                     type="number"
                     allowDecimals={false}
-                    tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
-                    axisLine={{ stroke: 'var(--border)' }}
+                    tick={{ fontSize: 11, fill: '#B4B8D9' }}
+                    axisLine={{ stroke: '#2A2F6B' }}
                     tickLine={false}
                   />
                   <YAxis
                     type="category"
                     dataKey="label"
                     width={76}
-                    tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
+                    tick={{ fontSize: 11, fill: '#B4B8D9' }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'var(--surface)',
-                      borderColor: 'var(--border)',
-                      borderRadius: '6px',
-                      color: 'var(--ink)',
+                      backgroundColor: '#11143A',
+                      borderColor: '#2A2F6B',
+                      borderRadius: '10px',
+                      color: '#FFFFFF',
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="count" name="Contacts" fill="#60A5FA" radius={[0, 3, 3, 0]} />
+                  <Bar dataKey="count" name="Contacts" fill="url(#ordo-analytics-stage)" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

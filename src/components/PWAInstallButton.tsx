@@ -30,7 +30,7 @@ export function PWAInstallButton({
       <button
         type="button"
         onClick={handleClick}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-sunken)] transition-colors whitespace-nowrap shrink-0 ${className}`}
+        className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-[#2A2F6B] bg-[#11143A] px-3.5 py-1.5 text-xs font-medium text-white hover:border-[#38D5FF] hover:bg-[#171B4D] transition-colors whitespace-nowrap shrink-0 ${className}`}
       >
         <Download className="h-3.5 w-3.5 text-[var(--accent-text)]" />
         <span>{label}</span>

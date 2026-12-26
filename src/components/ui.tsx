@@ -20,21 +20,21 @@ export function ToastContainer({
       {toasts.map((t) => {
         const toneClasses =
           t.tone === 'error'
-            ? 'border-rose-500/35 bg-rose-50 text-rose-800 dark:border-rose-400/35 dark:bg-[#2A1619] dark:text-rose-200'
+            ? 'border-rose-400/40 bg-[#261126] text-rose-200'
             : t.tone === 'success'
-            ? 'border-emerald-500/35 bg-emerald-50 text-emerald-900 dark:border-emerald-400/35 dark:bg-[#0E261E] dark:text-emerald-200'
-            : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]';
+            ? 'border-[#38D5FF]/40 bg-[#0D1E42] text-[#D7F4FF]'
+            : 'border-[#2A2F6B] bg-[#11143A] text-white';
         return (
           <div
             key={t.id}
             role="status"
-            className={`flex items-start justify-between gap-3 rounded-md border px-3.5 py-2.5 text-sm shadow-sm transition-opacity duration-150 ${toneClasses}`}
+            className={`flex items-start justify-between gap-3 rounded-[14px] border px-4 py-3 text-sm shadow-xl shadow-black/40 transition-opacity duration-150 ${toneClasses}`}
           >
             <span className="leading-snug">{t.message}</span>
             <button
               type="button"
               onClick={() => onDismiss(t.id)}
-              className="mt-0.5 shrink-0 opacity-65 hover:opacity-100"
+              className="mt-0.5 shrink-0 opacity-70 hover:opacity-100"
               aria-label="Dismiss notification"
             >
               <X className="h-3.5 w-3.5" />
@@ -58,22 +58,22 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="flex flex-col gap-4 border-b border-[#2A2F6B]/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {meta && (
-          <p className="text-xs font-medium text-[var(--ink-muted)]">
+          <p className="text-xs font-medium text-[#B4B8D9]">
             {meta}
           </p>
         )}
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--ink)]">
+        <h1 className="mt-1 font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">{subtitle}</p>
+          <p className="mt-1 text-sm text-[#B4B8D9]">{subtitle}</p>
         )}
       </div>
       {actions && (
-        <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>
       )}
     </div>
   );
@@ -91,10 +91,10 @@ export function FolderTabs<T extends string>({
   rightSlot?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-[var(--border)]">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#2A2F6B]/70 pb-3">
       <div
         role="tablist"
-        className="no-scrollbar flex items-end gap-1 overflow-x-auto -mb-px"
+        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto"
       >
         {tabs.map((tab) => {
           const active = tab.id === value;
@@ -105,19 +105,17 @@ export function FolderTabs<T extends string>({
               role="tab"
               aria-selected={active}
               onClick={() => onChange(tab.id)}
-              className={`relative whitespace-nowrap shrink-0 rounded-t-md border px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors duration-150 ${
+              className={`relative whitespace-nowrap shrink-0 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-medium transition-all duration-150 ${
                 active
-                  ? 'z-10 border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] text-[var(--ink)]'
-                  : 'border-transparent bg-[var(--surface-sunken)]/70 text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)]'
+                  ? 'ordo-gradient-bg border-transparent text-white shadow-[0_0_18px_rgba(59,130,246,0.35)]'
+                  : 'border-[#2A2F6B] bg-[#0B0E2B]/70 text-[#B4B8D9] hover:border-[#3B82F6]/60 hover:text-white'
               }`}
             >
               <span>{tab.label}</span>
               {typeof tab.count === 'number' && (
                 <span
                   className={`ml-1.5 font-mono text-[11px] tabular-nums ${
-                    active
-                      ? 'text-[var(--accent-text)]'
-                      : 'text-[var(--ink-muted)] opacity-75'
+                    active ? 'text-white/90' : 'text-[#38D5FF]'
                   }`}
                 >
                   {tab.count}
@@ -127,7 +125,7 @@ export function FolderTabs<T extends string>({
           );
         })}
       </div>
-      {rightSlot && <div className="pb-2 shrink-0">{rightSlot}</div>}
+      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
     </div>
   );
 }
@@ -137,31 +135,40 @@ export function StatCard({
   value,
   hint,
   tone = 'default',
+  icon,
   onClick,
 }: {
   label: string;
   value: string;
   hint: string;
   tone?: 'default' | 'accent' | 'warning' | 'danger';
+  icon?: React.ReactNode;
   onClick?: () => void;
 }) {
   const hintColor =
     tone === 'danger'
-      ? 'text-rose-700 dark:text-rose-400'
+      ? 'text-rose-400'
       : tone === 'warning'
-      ? 'text-amber-700 dark:text-amber-400'
+      ? 'text-amber-300'
       : tone === 'accent'
-      ? 'text-[var(--accent-text)]'
-      : 'text-[var(--ink-muted)]';
+      ? 'text-[#38D5FF]'
+      : 'text-[#B4B8D9]';
 
   const content = (
-    <>
-      <p className="text-xs font-medium text-[var(--ink-muted)]">{label}</p>
-      <p className="mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[var(--ink)]">
+    <div className="flex flex-col h-full justify-between">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-medium text-[#B4B8D9]">{label}</p>
+        {icon && (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-[#2A2F6B] bg-[#0B0E2B] text-[#38D5FF]">
+            {icon}
+          </span>
+        )}
+      </div>
+      <p className="mt-3 font-display text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums text-white">
         {value}
       </p>
-      <p className={`mt-1 text-xs ${hintColor}`}>{hint}</p>
-    </>
+      <p className={`mt-1.5 text-xs ${hintColor}`}>{hint}</p>
+    </div>
   );
 
   if (onClick) {
@@ -169,14 +176,18 @@ export function StatCard({
       <button
         type="button"
         onClick={onClick}
-        className="w-full p-5 text-left transition-colors duration-150 hover:bg-[var(--surface-sunken)]/75"
+        className="w-full h-full rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5 text-left transition-all duration-150 hover:border-[#3B82F6]/80 hover:bg-[#151A4B]"
       >
         {content}
       </button>
     );
   }
 
-  return <div className="p-5">{content}</div>;
+  return (
+    <div className="h-full rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5">
+      {content}
+    </div>
+  );
 }
 
 export function Modal({
@@ -197,24 +208,24 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040811]/70 backdrop-blur-[2px] p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#02030D]/75 backdrop-blur-sm p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`w-full ${maxWidth} my-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-2xl`}
+        className={`w-full ${maxWidth} my-auto rounded-[14px] border border-[#2A2F6B] bg-[#11143A] shadow-2xl shadow-black/50`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface-sunken)]/70 px-5 py-4 rounded-t-lg">
+        <div className="flex items-start justify-between gap-4 border-b border-[#2A2F6B] bg-[#0B0E2B]/70 px-5 py-4 rounded-t-[14px]">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-[var(--ink)]">{title}</h2>
+            <h2 className="text-base font-bold text-white">{title}</h2>
             {description && (
-              <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{description}</p>
+              <p className="mt-0.5 text-xs text-[#B4B8D9]">{description}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)] shrink-0"
+            className="rounded-lg p-1.5 text-[#B4B8D9] hover:bg-[#1B2054] hover:text-white shrink-0"
             aria-label="Close window"
           >
             <X className="h-4 w-4" />
@@ -242,24 +253,24 @@ export function Drawer({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#040811]/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#02030D]/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
     >
-      <div className="flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface)] shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface-sunken)]/70 px-5 py-4">
+      <div className="flex h-full w-full max-w-md flex-col border-l border-[#2A2F6B] bg-[#11143A] shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-[#2A2F6B] bg-[#0B0E2B]/70 px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-[var(--ink)]">
+            <h2 className="truncate text-base font-bold text-white">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">{subtitle}</p>
+              <p className="mt-0.5 truncate text-xs text-[#B4B8D9]">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)] shrink-0"
+            className="rounded-lg p-1.5 text-[#B4B8D9] hover:bg-[#1B2054] hover:text-white shrink-0"
             aria-label="Close panel"
           >
             <X className="h-4 w-4" />
@@ -289,14 +300,14 @@ export function EmptyState({
   onSecondary?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-[var(--border)] bg-[var(--surface-sunken)]/55 px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-[#2A2F6B] bg-[#0B0E2B]/60 px-6 py-12 text-center">
       {icon && (
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--accent-text)]">
+        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-[12px] border border-[#2A2F6B] bg-[#11143A] text-[#38D5FF]">
           {icon}
         </div>
       )}
-      <h3 className="text-sm font-semibold text-[var(--ink)]">{title}</h3>
-      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
+      <h3 className="text-sm font-bold text-white">{title}</h3>
+      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#B4B8D9]">
         {description}
       </p>
       {(actionLabel || secondaryLabel) && (
@@ -327,12 +338,12 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-md border border-rose-500/30 bg-rose-500/5 px-6 py-10 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-rose-500/30 bg-[var(--surface)] text-rose-600 dark:text-rose-400">
+    <div className="flex flex-col items-center justify-center rounded-[14px] border border-rose-500/35 bg-rose-500/10 px-6 py-10 text-center">
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[10px] border border-rose-500/35 bg-[#11143A] text-rose-400">
         <AlertCircle className="h-4 w-4" />
       </div>
-      <h3 className="text-sm font-semibold text-[var(--ink)]">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-[var(--ink-muted)] dark:text-rose-200/90">{message}</p>
+      <h3 className="text-sm font-bold text-white">{title}</h3>
+      <p className="mt-1 max-w-md text-sm text-rose-200/90">{message}</p>
       {onRetry && (
         <button type="button" onClick={onRetry} className={`${secondaryButtonClass} mt-4`}>
           <RefreshCw className="h-3.5 w-3.5" />
@@ -355,15 +366,15 @@ export function PlanGateBanner({
   onUpgrade: () => void;
 }) {
   return (
-    <div className="rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/60 px-6 py-12 text-center">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]">
+    <div className="rounded-[14px] border border-[#2A2F6B] bg-[#0B0E2B]/70 px-6 py-12 text-center">
+      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[12px] border border-[#2A2F6B] bg-[#11143A] text-[#38D5FF]">
         <Lock className="h-4 w-4" />
       </div>
-      <h3 className="mt-4 text-base font-semibold text-[var(--ink)]">
+      <h3 className="mt-4 text-base font-bold text-white">
         {featureName} is part of the {requiredPlan} plan
       </h3>
-      <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
-        You are currently using the <strong className="text-[var(--ink)]">{currentPlan}</strong> plan. Upgrade when you are ready to unlock {featureName.toLowerCase()} for your business.
+      <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#B4B8D9]">
+        You are currently using the <strong className="text-white">{currentPlan}</strong> plan. Upgrade when you are ready to unlock {featureName.toLowerCase()} for your business.
       </p>
       <button type="button" onClick={onUpgrade} className={`${primaryButtonClass} mt-5`}>
         Compare plans
@@ -376,12 +387,12 @@ export function StatusText({ status }: { status: string }) {
   const s = status.toLowerCase();
   const color =
     s === 'paid' || s === 'active' || s === 'won' || s === 'done' || s === 'sent'
-      ? 'text-emerald-700 dark:text-emerald-400'
+      ? 'text-[#38D5FF]'
       : s === 'pending' || s === 'proposal' || s === 'in_progress' || s === 'high' || s === 'qualified'
-      ? 'text-amber-700 dark:text-amber-400'
+      ? 'text-amber-300'
       : s === 'failed' || s === 'lost' || s === 'halted' || s === 'urgent' || s === 'refunded'
-      ? 'text-rose-700 dark:text-rose-400'
-      : 'text-[var(--ink-muted)]';
+      ? 'text-rose-400'
+      : 'text-[#B4B8D9]';
 
   const labelMap: Record<string, string> = {
     in_progress: 'In progress',
@@ -405,7 +416,7 @@ export function LoadingRows({ rows = 4 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="h-10 w-full animate-pulse rounded-md border border-[var(--border-subtle)] bg-[var(--surface-sunken)]/80"
+          className="h-10 w-full animate-pulse rounded-[10px] border border-[#2A2F6B]/60 bg-[#0B0E2B]/80"
         />
       ))}
     </div>
@@ -420,12 +431,15 @@ export function LoadingStatGrid({ count = 4 }: { count?: number }) {
       ? 'lg:grid-cols-3'
       : 'lg:grid-cols-4';
   return (
-    <div className={`grid grid-cols-1 gap-px sm:grid-cols-2 ${colsClass} rounded-md border border-[var(--border)] bg-[var(--border)] overflow-hidden`}>
+    <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${colsClass}`}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="bg-[var(--surface)] p-5 space-y-2.5">
-          <div className="h-3 w-24 animate-pulse rounded bg-[var(--surface-sunken)]" />
-          <div className="h-7 w-32 animate-pulse rounded bg-[var(--surface-sunken)]" />
-          <div className="h-3 w-28 animate-pulse rounded bg-[var(--surface-sunken)]" />
+        <div
+          key={i}
+          className="rounded-[14px] border border-[#2A2F6B] bg-[#11143A] p-5 space-y-3"
+        >
+          <div className="h-3 w-24 animate-pulse rounded bg-[#0B0E2B]" />
+          <div className="h-7 w-32 animate-pulse rounded bg-[#0B0E2B]" />
+          <div className="h-3 w-28 animate-pulse rounded bg-[#0B0E2B]" />
         </div>
       ))}
     </div>
@@ -433,25 +447,25 @@ export function LoadingStatGrid({ count = 4 }: { count?: number }) {
 }
 
 export const inputClass =
-  'w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:border-[var(--accent)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]/40 transition-colors duration-150';
+  'w-full rounded-[10px] border border-[#2A2F6B] bg-[#05061A] px-3.5 py-2.5 text-sm text-white placeholder:text-[#848AB8] focus:border-[#38D5FF] focus:outline-none focus:ring-1 focus:ring-[#38D5FF]/40 transition-colors duration-150';
 
 export const labelClass =
-  'block text-xs font-medium text-[var(--ink-muted)] mb-1.5';
+  'block text-xs font-medium text-[#B4B8D9] mb-1.5';
 
 export const primaryButtonClass =
-  'inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] hover:brightness-105 disabled:opacity-50 transition-all duration-150 whitespace-nowrap shrink-0';
+  'ordo-gradient-bg inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold text-white shadow-[0_0_20px_rgba(139,61,255,0.28)] hover:shadow-[0_0_26px_rgba(56,213,255,0.38)] disabled:opacity-50 transition-all duration-150 whitespace-nowrap shrink-0';
 
 export const secondaryButtonClass =
-  'inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface-sunken)] disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0';
+  'inline-flex items-center justify-center gap-1.5 rounded-full border border-[#2A2F6B] bg-[#11143A] px-4 py-2 text-sm font-medium text-white hover:border-[#3B82F6] hover:bg-[#161B4A] disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0';
 
 export const dangerButtonClass =
-  'inline-flex items-center justify-center gap-1.5 rounded-md border border-rose-500/35 bg-[var(--surface)] px-3.5 py-2 text-sm font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-500/10 disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0';
+  'inline-flex items-center justify-center gap-1.5 rounded-full border border-rose-500/40 bg-[#11143A] px-4 py-2 text-sm font-medium text-rose-300 hover:bg-rose-500/15 disabled:opacity-50 transition-colors duration-150 whitespace-nowrap shrink-0';
 
 export const tableWrapClass =
-  'overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]';
+  'overflow-x-auto rounded-[14px] border border-[#2A2F6B] bg-[#11143A]';
 
 export const tableHeadClass =
-  'border-b border-[var(--border)] bg-[var(--surface-sunken)]/80 text-xs font-medium text-[var(--ink-muted)]';
+  'border-b border-[#2A2F6B] bg-[#0B0E2B]/80 text-xs font-medium text-[#B4B8D9]';
 
 export const tableRowClass =
-  'border-b border-[var(--border-subtle)] last:border-b-0 hover:bg-[var(--surface-sunken)]/55 transition-colors duration-100';
+  'border-b border-[#2A2F6B]/55 last:border-b-0 hover:bg-[#181C4D]/65 transition-colors duration-100';

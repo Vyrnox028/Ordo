@@ -8,12 +8,10 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Receipt,
   Settings,
-  Sun,
   Users,
   UsersRound,
   X,
@@ -34,7 +32,7 @@ import { AnalyticsView } from './components/AnalyticsView.tsx';
 import { TransactionsView } from './components/TransactionsView.tsx';
 import { BillingView } from './components/BillingView.tsx';
 import { SettingsView } from './components/SettingsView.tsx';
-import { OrdoLogo } from './components/OrdoLogo.tsx';
+import { CosmicGlowCurves, OrdoLogo } from './components/OrdoLogo.tsx';
 import { Drawer, LoadingRows, StatusText, ToastContainer, type ToastItem } from './components/ui.tsx';
 
 interface NavItem {
@@ -97,9 +95,6 @@ function hasRecoveryParamsInUrl(): boolean {
 }
 
 export default function App() {
-  const [darkMode, setDarkMode] = useState<boolean>(() =>
-    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : true
-  );
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
@@ -168,15 +163,6 @@ export default function App() {
     },
     []
   );
-
-  const toggleDark = () => {
-    const next = !darkMode;
-    setDarkMode(next);
-    document.documentElement.classList.toggle('dark', next);
-    try {
-      localStorage.setItem('ordo_theme', next ? 'dark' : 'light');
-    } catch {}
-  };
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -297,8 +283,6 @@ export default function App() {
     return (
       <>
         <ResetPasswordScreen
-          darkMode={darkMode}
-          onToggleDark={toggleDark}
           hasRecoverySession={hasRecoverySession || Boolean(sessionEmail)}
           onDone={() => {
             setHasRecoverySession(false);
@@ -314,11 +298,12 @@ export default function App() {
   if (serverSupabaseOk === null || schemaReady === null || !authReady) {
     return (
       <div className="ledger-canvas min-h-screen flex items-center justify-center p-6">
-        <div className="w-full max-w-sm rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
+        <CosmicGlowCurves />
+        <div className="relative z-10 w-full max-w-sm rounded-[14px] border border-[#2A2F6B] bg-[#11143A] p-6 shadow-2xl">
           <div className="mb-4">
             <OrdoLogo size="md" />
           </div>
-          <p className="mb-3 text-xs text-[var(--ink-muted)]">
+          <p className="mb-3 text-xs text-[#B4B8D9]">
             Opening your workspace...
           </p>
           <LoadingRows rows={3} />
@@ -333,8 +318,6 @@ export default function App() {
         <SetupScreen
           serverConfigured={serverSupabaseOk}
           clientConfigured={isSupabaseClientConfigured}
-          darkMode={darkMode}
-          onToggleDark={toggleDark}
         />
         <OfflineIndicator />
       </>
@@ -345,8 +328,6 @@ export default function App() {
     return (
       <>
         <AuthScreen
-          darkMode={darkMode}
-          onToggleDark={toggleDark}
           onAuthenticated={loadWorkspace}
           onOpenLegal={openLegalPage}
         />
@@ -358,7 +339,8 @@ export default function App() {
   if (loadingWorkspace && !workspace) {
     return (
       <div className="ledger-canvas min-h-screen flex items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
+        <CosmicGlowCurves />
+        <div className="relative z-10 w-full max-w-md rounded-[14px] border border-[#2A2F6B] bg-[#11143A] p-6 shadow-2xl">
           <div className="mb-4">
             <OrdoLogo size="md" />
           </div>
@@ -394,7 +376,7 @@ export default function App() {
     return (
       <div className="space-y-1">
         {!sidebarCollapsed && (
-          <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-[var(--ink-muted)] opacity-80">
+          <p className="px-3 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#848AB8]">
             {title}
           </p>
         )}
@@ -409,24 +391,22 @@ export default function App() {
               title={sidebarCollapsed ? item.label : undefined}
               aria-current={active ? 'page' : undefined}
               className={`group relative flex w-full items-center ${
-                sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-3 py-2'
-              } rounded-md border text-sm font-medium transition-colors duration-150 ${
+                sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-3 py-2.5'
+              } rounded-[10px] border text-sm font-medium transition-all duration-150 ${
                 active
-                  ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]'
-                  : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)]'
+                  ? 'border-[#3B82F6]/50 bg-[#1B2057] text-white shadow-[0_0_20px_rgba(139,61,255,0.22)]'
+                  : 'border-transparent text-[#B4B8D9] hover:bg-[#161A47] hover:text-white'
               }`}
             >
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[var(--accent)]"
+                  className="ordo-gradient-bg absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full"
                 />
               )}
               <Icon
                 className={`h-4 w-4 shrink-0 ${
-                  active
-                    ? 'text-[var(--accent-text)]'
-                    : 'text-[var(--ink-muted)] group-hover:text-[var(--ink)]'
+                  active ? 'text-[#38D5FF]' : 'text-[#848AB8] group-hover:text-white'
                 }`}
               />
               {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
@@ -438,16 +418,17 @@ export default function App() {
   };
 
   return (
-    <div className="ledger-canvas min-h-screen flex text-[var(--ink)]">
-      {/* Desktop collapsible ledger sidebar */}
+    <div className="ledger-canvas min-h-screen flex text-white">
+      <CosmicGlowCurves />
+
+      {/* Desktop collapsible sidebar (#11143A, #2A2F6B border) */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen shrink-0 border-r border-[var(--border)] bg-[var(--surface-sunken)]/90 transition-[width] duration-200 ease-out ${
-          sidebarCollapsed ? 'w-[68px]' : 'w-[248px]'
+        className={`relative z-20 hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen shrink-0 border-r border-[#2A2F6B] bg-[#11143A]/95 backdrop-blur-md transition-[width] duration-200 ease-out ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-[254px]'
         }`}
       >
-        {/* Brand header */}
         <div
-          className={`flex h-14 items-center border-b border-[var(--border)] ${
+          className={`flex h-16 items-center border-b border-[#2A2F6B]/80 ${
             sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
@@ -455,7 +436,7 @@ export default function App() {
             type="button"
             onClick={() => handleNavigate('dashboard')}
             className="flex items-center focus:outline-none"
-            aria-label="Go to Ordo dashboard"
+            aria-label="Go to ORDO dashboard"
           >
             <OrdoLogo compact={sidebarCollapsed} size="md" />
           </button>
@@ -463,7 +444,7 @@ export default function App() {
             <button
               type="button"
               onClick={toggleSidebar}
-              className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+              className="rounded-lg p-1.5 text-[#B4B8D9] hover:bg-[#1B2057] hover:text-white"
               aria-label="Collapse sidebar"
               title="Collapse sidebar"
             >
@@ -472,19 +453,17 @@ export default function App() {
           )}
         </div>
 
-        {/* Navigation links */}
-        <nav aria-label="Workspace modules" className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5">
+        <nav aria-label="Workspace modules" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
           {renderSidebarNavGroup('main', 'Workspace')}
           {renderSidebarNavGroup('manage', 'Management')}
         </nav>
 
-        {/* Bottom plan usage & expand toggle */}
-        <div className="border-t border-[var(--border)] p-3 space-y-3">
+        <div className="border-t border-[#2A2F6B]/80 p-3 space-y-3">
           {sidebarCollapsed ? (
             <button
               type="button"
               onClick={toggleSidebar}
-              className="flex w-full items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              className="flex w-full items-center justify-center rounded-[10px] border border-[#2A2F6B] bg-[#0B0E2B] p-2 text-[#B4B8D9] hover:text-white"
               aria-label="Expand sidebar"
               title="Expand sidebar"
             >
@@ -492,45 +471,45 @@ export default function App() {
             </button>
           ) : (
             <>
-              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2.5">
+              <div className="rounded-[12px] border border-[#2A2F6B] bg-[#0B0E2B]/85 p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs font-semibold text-[var(--ink)]">
+                  <span className="truncate text-xs font-semibold text-white">
                     {workspace.plan?.name} plan
                   </span>
                   <button
                     type="button"
                     onClick={() => handleNavigate('billing')}
-                    className="text-[11px] font-medium text-[var(--accent-text)] hover:underline shrink-0"
+                    className="text-[11px] font-semibold text-[#38D5FF] hover:underline shrink-0"
                   >
                     Manage
                   </button>
                 </div>
 
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
+                  <div className="flex items-center justify-between text-[11px] text-[#B4B8D9]">
                     <span>Team seats</span>
                     <span className="font-mono tabular-nums">
                       {workspace.usage.usersCount}/{formatLimit(usersLimit)}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[var(--surface-sunken)]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#191D52]">
                     <div
-                      className="h-full bg-[var(--accent)] transition-[width] duration-300"
+                      className="ordo-gradient-bg h-full rounded-full transition-[width] duration-300"
                       style={{ width: `${usersPct}%` }}
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
+                  <div className="flex items-center justify-between text-[11px] text-[#B4B8D9]">
                     <span>Contacts</span>
                     <span className="font-mono tabular-nums">
                       {workspace.usage.contactsCount}/{formatLimit(contactsLimit)}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[var(--surface-sunken)]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#191D52]">
                     <div
-                      className="h-full bg-sky-600 dark:bg-sky-400 transition-[width] duration-300"
+                      className="h-full rounded-full bg-[#38D5FF] transition-[width] duration-300"
                       style={{ width: `${contactsPct}%` }}
                     />
                   </div>
@@ -540,25 +519,25 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleNavigate('settings')}
-                className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-[var(--surface)] transition-colors"
+                className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left hover:bg-[#1B2057] transition-colors"
               >
                 {workspace.business?.logo_url ? (
                   <img
                     src={workspace.business.logo_url}
                     alt={`${workspace.business.name} logo`}
-                    className="h-7 w-7 shrink-0 rounded-md border border-[var(--border)] bg-[var(--surface)] object-contain p-0.5"
+                    className="h-8 w-8 shrink-0 rounded-[8px] border border-[#2A2F6B] bg-[#0B0E2B] object-contain p-0.5"
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--accent)] font-mono text-[11px] font-semibold text-[var(--accent-ink)]">
+                  <span className="ordo-gradient-bg flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] font-mono text-[11px] font-bold text-white">
                     {getInitials(workspace.user?.full_name || workspace.business?.name || 'O')}
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-[var(--ink)]">
+                  <p className="truncate text-xs font-semibold text-white">
                     {workspace.user?.full_name}
                   </p>
-                  <p className="truncate text-[11px] text-[var(--ink-muted)]">
+                  <p className="truncate text-[11px] text-[#B4B8D9]">
                     {workspace.role?.name}
                   </p>
                 </div>
@@ -569,29 +548,28 @@ export default function App() {
       </aside>
 
       {/* Main workspace column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Single-row office header */}
-        <header className="sticky top-0 z-30 h-14 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 h-16 border-b border-[#2A2F6B]/70 bg-[#05061A]/78 backdrop-blur-md">
           <div className="flex h-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => handleNavigate('dashboard')}
                 className="lg:hidden shrink-0"
-                aria-label="Ordo home"
+                aria-label="ORDO home"
               >
                 <OrdoLogo size="sm" />
               </button>
               <div className="hidden lg:flex items-center gap-2 min-w-0">
-                <span className="font-display text-sm font-semibold text-[var(--ink)] whitespace-nowrap">
+                <span className="font-display text-sm font-bold text-white whitespace-nowrap">
                   {TAB_LABELS[activeTab]}
                 </span>
-                <span className="text-[var(--border)]">/</span>
-                <span className="truncate text-xs text-[var(--ink-muted)]">
+                <span className="text-[#2A2F6B]">/</span>
+                <span className="truncate text-xs text-[#B4B8D9]">
                   {workspace.business?.name}
                 </span>
               </div>
-              <span className="lg:hidden truncate text-xs text-[var(--ink-muted)] border-l border-[var(--border)] pl-2.5">
+              <span className="lg:hidden truncate text-xs text-[#B4B8D9] border-l border-[#2A2F6B] pl-2.5">
                 {TAB_LABELS[activeTab]}
               </span>
             </div>
@@ -600,13 +578,13 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setRemindersOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#2A2F6B] bg-[#11143A] px-3 text-xs font-medium text-[#B4B8D9] hover:border-[#38D5FF] hover:text-white transition-colors"
                 aria-label="Open due reminders"
                 title="Due reminders"
               >
                 <Bell className="h-3.5 w-3.5" />
                 {reminders.length > 0 && (
-                  <span className="font-mono text-[11px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                  <span className="font-mono text-[11px] font-semibold tabular-nums text-rose-400">
                     {reminders.length}
                   </span>
                 )}
@@ -618,18 +596,8 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={toggleDark}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)]"
-                aria-label="Toggle light or dark mode"
-                title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              >
-                {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-              </button>
-
-              <button
-                type="button"
                 onClick={handleSignOut}
-                className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)] whitespace-nowrap"
+                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full border border-[#2A2F6B] bg-[#11143A] px-3.5 text-xs font-medium text-[#B4B8D9] hover:border-[#3B82F6] hover:text-white whitespace-nowrap transition-colors"
                 title="Sign out"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -639,21 +607,15 @@ export default function App() {
           </div>
         </header>
 
-        {/* Ledger folder sheet surface */}
-        <div className="flex-1 px-3 pt-4 pb-24 sm:px-5 sm:pt-6 lg:px-8 lg:pb-10">
+        <div className="flex-1 px-3.5 pt-5 pb-24 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
           <div className="mx-auto max-w-[1320px] min-w-0">
-            {/* Subtle folder-tab indicator attached to main paper sheet */}
-            <div className="flex items-end gap-1 px-1">
-              <div className="inline-flex items-center gap-2 rounded-t-md border border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] -mb-px z-10">
-                <span className="h-1.5 w-1.5 rounded-sm bg-[var(--accent)]" aria-hidden="true" />
-                <span>{TAB_LABELS[activeTab]}</span>
-              </div>
-              <span className="hidden sm:inline px-2 py-1.5 text-[11px] text-[var(--ink-muted)] truncate">
-                {workspace.business?.name} · {workspace.plan?.name} plan
-              </span>
-            </div>
-
-            <main className="min-w-0 overflow-x-hidden rounded-b-lg rounded-tr-lg border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-7 lg:p-8 min-h-[65vh]">
+            <main
+              className={
+                activeTab === 'dashboard'
+                  ? 'min-w-0 min-h-[65vh]'
+                  : 'min-w-0 overflow-x-hidden rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-4 sm:p-7 lg:p-8 min-h-[65vh] shadow-[0_18px_50px_rgba(0,0,0,0.35)]'
+              }
+            >
               {activeTab === 'dashboard' && (
                 <DashboardView
                   workspace={workspace}
@@ -708,8 +670,6 @@ export default function App() {
               {activeTab === 'settings' && (
                 <SettingsView
                   workspace={workspace}
-                  darkMode={darkMode}
-                  onToggleDark={toggleDark}
                   onWorkspaceChanged={loadWorkspace}
                   onSignOut={handleSignOut}
                   onToast={pushToast}
@@ -717,20 +677,20 @@ export default function App() {
               )}
             </main>
 
-            <footer className="mt-5 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-[var(--ink-muted)]">
+            <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-[#B4B8D9]">
               <div className="flex flex-wrap items-center gap-4">
-                <span>Ordo — One Workspace. Complete Control.</span>
+                <span>ORDO by LUMORA — One Workspace. Complete Control.</span>
                 <nav aria-label="Legal and support" className="flex flex-wrap items-center gap-3">
-                  <button type="button" onClick={() => openLegalPage('privacy')} className="hover:text-[var(--ink)] hover:underline">
+                  <button type="button" onClick={() => openLegalPage('privacy')} className="hover:text-white hover:underline">
                     Privacy
                   </button>
-                  <button type="button" onClick={() => openLegalPage('terms')} className="hover:text-[var(--ink)] hover:underline">
+                  <button type="button" onClick={() => openLegalPage('terms')} className="hover:text-white hover:underline">
                     Terms
                   </button>
-                  <button type="button" onClick={() => openLegalPage('refund')} className="hover:text-[var(--ink)] hover:underline">
+                  <button type="button" onClick={() => openLegalPage('refund')} className="hover:text-white hover:underline">
                     Refund
                   </button>
-                  <button type="button" onClick={() => openLegalPage('contact')} className="hover:text-[var(--ink)] hover:underline">
+                  <button type="button" onClick={() => openLegalPage('contact')} className="hover:text-white hover:underline">
                     Contact
                   </button>
                 </nav>
@@ -746,7 +706,7 @@ export default function App() {
       {/* Mobile bottom navigation: 4 primary tabs + More drawer */}
       <nav
         aria-label="Primary mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-40 border-t border-[#2A2F6B] bg-[#11143A]/95 backdrop-blur-md lg:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="grid grid-cols-5">
@@ -758,16 +718,14 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigate(item.id)}
-                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors ${
-                  active
-                    ? 'text-[var(--accent-text)]'
-                    : 'text-[var(--ink-muted)]'
+                className={`relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors ${
+                  active ? 'text-[#38D5FF]' : 'text-[#B4B8D9]'
                 }`}
               >
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0 inset-x-4 h-[2px] rounded-b bg-[var(--accent)]"
+                    className="ordo-gradient-bg absolute top-0 inset-x-3 h-[2.5px] rounded-b-full"
                   />
                 )}
                 <Icon className="h-4 w-4" />
@@ -779,16 +737,14 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMobileMoreOpen(true)}
-            className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors ${
-              isMoreTabActive || mobileMoreOpen
-                ? 'text-[var(--accent-text)]'
-                : 'text-[var(--ink-muted)]'
+            className={`relative flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors ${
+              isMoreTabActive || mobileMoreOpen ? 'text-[#38D5FF]' : 'text-[#B4B8D9]'
             }`}
           >
             {isMoreTabActive && (
               <span
                 aria-hidden="true"
-                className="absolute top-0 inset-x-4 h-[2px] rounded-b bg-[var(--accent)]"
+                className="ordo-gradient-bg absolute top-0 inset-x-3 h-[2.5px] rounded-b-full"
               />
             )}
             <Menu className="h-4 w-4" />
@@ -800,36 +756,36 @@ export default function App() {
       {/* Mobile More slide-up sheet */}
       {mobileMoreOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-[#040811]/65 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-50 flex items-end bg-[#02030D]/75 backdrop-blur-sm lg:hidden"
           role="dialog"
           aria-modal="true"
           onClick={() => setMobileMoreOpen(false)}
         >
           <div
-            className="w-full rounded-t-xl border-t border-[var(--border)] bg-[var(--surface)] px-4 pt-4 pb-8 shadow-2xl"
+            className="w-full rounded-t-[18px] border-t border-[#2A2F6B] bg-[#11143A] px-4 pt-4 pb-8 shadow-2xl"
             style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+            <div className="flex items-center justify-between border-b border-[#2A2F6B] pb-3">
               <div>
-                <p className="text-sm font-semibold text-[var(--ink)]">
+                <p className="text-sm font-bold text-white">
                   More workspace pages
                 </p>
-                <p className="text-xs text-[var(--ink-muted)]">
+                <p className="text-xs text-[#B4B8D9]">
                   {workspace.business?.name} · {workspace.plan?.name} plan
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMoreOpen(false)}
-                className="rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)]"
+                className="rounded-lg p-1.5 text-[#B4B8D9] hover:bg-[#1B2057]"
                 aria-label="Close menu"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
               {MOBILE_MORE_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -838,10 +794,10 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => handleNavigate(item.id)}
-                    className={`flex items-center gap-2.5 rounded-md border px-3 py-3 text-sm font-medium ${
+                    className={`flex items-center gap-2.5 rounded-[12px] border px-3.5 py-3 text-sm font-medium ${
                       active
-                        ? 'border-[var(--accent)]/45 bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                        : 'border-[var(--border)] bg-[var(--surface-sunken)]/70 text-[var(--ink)]'
+                        ? 'ordo-gradient-bg border-transparent text-white'
+                        : 'border-[#2A2F6B] bg-[#0B0E2B] text-white'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -851,56 +807,41 @@ export default function App() {
               })}
             </div>
 
-            <div className="mt-4 flex flex-col gap-2 border-t border-[var(--border)] pt-4">
+            <div className="mt-4 flex flex-col gap-2 border-t border-[#2A2F6B] pt-4">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMoreOpen(false);
                   setRemindersOpen(true);
                 }}
-                className="flex items-center justify-between rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/60 px-3.5 py-2.5 text-sm text-[var(--ink)]"
+                className="flex items-center justify-between rounded-[12px] border border-[#2A2F6B] bg-[#0B0E2B] px-3.5 py-2.5 text-sm text-white"
               >
                 <span className="inline-flex items-center gap-2">
-                  <Bell className="h-4 w-4 text-[var(--ink-muted)]" />
+                  <Bell className="h-4 w-4 text-[#38D5FF]" />
                   <span>Task reminders</span>
                 </span>
-                <span className="font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+                <span className="font-mono text-xs tabular-nums text-[#B4B8D9]">
                   {reminders.length}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleDark}
-                className="flex items-center justify-between rounded-md border border-[var(--border)] bg-[var(--surface-sunken)]/60 px-3.5 py-2.5 text-sm text-[var(--ink)]"
-              >
-                <span className="inline-flex items-center gap-2">
-                  {darkMode ? (
-                    <Sun className="h-4 w-4 text-[var(--ink-muted)]" />
-                  ) : (
-                    <Moon className="h-4 w-4 text-[var(--ink-muted)]" />
-                  )}
-                  <span>{darkMode ? 'Switch to light mode' : 'Switch to dark navy'}</span>
                 </span>
               </button>
 
               <PWAInstallButton
                 className="w-full py-2.5 text-sm"
-                label="Install Ordo app"
+                label="Install ORDO app"
                 onAfterOpen={() => setMobileMoreOpen(false)}
               />
 
-              <div className="flex flex-wrap items-center justify-center gap-4 py-2 text-xs text-[var(--ink-muted)]">
-                <button type="button" onClick={() => openLegalPage('privacy')} className="hover:text-[var(--ink)] hover:underline">
+              <div className="flex flex-wrap items-center justify-center gap-4 py-2 text-xs text-[#B4B8D9]">
+                <button type="button" onClick={() => openLegalPage('privacy')} className="hover:text-white hover:underline">
                   Privacy
                 </button>
-                <button type="button" onClick={() => openLegalPage('terms')} className="hover:text-[var(--ink)] hover:underline">
+                <button type="button" onClick={() => openLegalPage('terms')} className="hover:text-white hover:underline">
                   Terms
                 </button>
-                <button type="button" onClick={() => openLegalPage('refund')} className="hover:text-[var(--ink)] hover:underline">
+                <button type="button" onClick={() => openLegalPage('refund')} className="hover:text-white hover:underline">
                   Refund
                 </button>
-                <button type="button" onClick={() => openLegalPage('contact')} className="hover:text-[var(--ink)] hover:underline">
+                <button type="button" onClick={() => openLegalPage('contact')} className="hover:text-white hover:underline">
                   Contact
                 </button>
               </div>
@@ -908,7 +849,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="flex items-center justify-center gap-2 rounded-md border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-sm font-medium text-rose-700 dark:text-rose-400"
+                className="flex items-center justify-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/12 px-3.5 py-2.5 text-sm font-semibold text-rose-300"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Sign out</span>

@@ -1,19 +1,18 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   CreditCard,
   ImagePlus,
   KeyRound,
-  Moon,
   ReceiptText,
-  Sun,
   Trash2,
   UserRoundCheck,
   Users,
 } from 'lucide-react';
 import {
-  Bar,
-  BarChart,
+  Area,
+  AreaChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -24,7 +23,7 @@ import { supabase } from '../lib/supabase.ts';
 import { apiFetch } from '../lib/api.ts';
 import { formatINR, formatInvoiceNumber } from '../lib/format.ts';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
-import { OrdoLogo } from './OrdoLogo.tsx';
+import { CosmicGlowCurves, OrdoLogo } from './OrdoLogo.tsx';
 import type { LegalPageKey } from './LegalPages.tsx';
 import { inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from './ui.tsx';
 
@@ -38,10 +37,10 @@ const SAMPLE_REVENUE_SERIES = [
 ];
 
 const SAMPLE_PIPELINE = [
-  { stage: 'New leads', count: 14, value: '₹4.2L', pct: 100, color: 'bg-sky-500 dark:bg-sky-400' },
-  { stage: 'Qualified', count: 9, value: '₹3.1L', pct: 68, color: 'bg-indigo-500 dark:bg-indigo-400' },
-  { stage: 'Proposal sent', count: 5, value: '₹1.9L', pct: 42, color: 'bg-amber-500 dark:bg-amber-400' },
-  { stage: 'Won deals', count: 4, value: '₹1.4L', pct: 32, color: 'bg-emerald-600 dark:bg-emerald-400' },
+  { stage: 'New leads', count: 14, value: '₹4.2L', pct: 100, color: 'bg-[#8B3DFF]' },
+  { stage: 'Qualified', count: 9, value: '₹3.1L', pct: 68, color: 'bg-[#6366F1]' },
+  { stage: 'Proposal sent', count: 5, value: '₹1.9L', pct: 42, color: 'bg-[#3B82F6]' },
+  { stage: 'Won deals', count: 4, value: '₹1.4L', pct: 32, color: 'bg-[#38D5FF]' },
 ];
 
 const FEATURE_CARDS = [
@@ -68,13 +67,9 @@ const FEATURE_CARDS = [
 ] as const;
 
 export function AuthScreen({
-  darkMode,
-  onToggleDark,
   onAuthenticated,
   onOpenLegal,
 }: {
-  darkMode: boolean;
-  onToggleDark: () => void;
   onAuthenticated: () => void;
   onOpenLegal: (page: LegalPageKey) => void;
 }) {
@@ -84,11 +79,18 @@ export function AuthScreen({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const emailInputRef = useRef<HTMLInputElement>(null);
 
   const switchMode = (next: 'signin' | 'signup' | 'forgot') => {
     setMode(next);
     setError('');
     setNotice('');
+  };
+
+  const handleGetStarted = () => {
+    switchMode('signup');
+    emailInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => emailInputRef.current?.focus(), 200);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -140,63 +142,62 @@ export function AuthScreen({
   };
 
   return (
-    <div className="ledger-canvas auth-glow-backdrop min-h-screen text-[var(--ink)] flex flex-col">
-      <header className="relative z-10 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="ledger-canvas min-h-screen text-white flex flex-col">
+      <CosmicGlowCurves />
+
+      <header className="relative z-10 border-b border-[#2A2F6B]/70 bg-[#05061A]/75 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <OrdoLogo size="md" />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <div className="hidden sm:block">
               <PWAInstallButton />
             </div>
             <button
               type="button"
-              onClick={onToggleDark}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)] transition-colors"
-              aria-label="Toggle light or dark mode"
+              onClick={handleGetStarted}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#2A2F6B] bg-[#11143A] px-4 py-1.5 text-xs font-semibold text-white hover:border-[#38D5FF] transition-colors whitespace-nowrap"
             >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              Get Started
             </button>
           </div>
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:py-12">
-        <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
-          {/* 1. Headline (Mobile #1, Desktop left top) */}
+      <main className="relative z-10 flex-1 px-4 py-7 sm:px-6 sm:py-12 lg:py-14">
+        <div className="mx-auto grid w-full max-w-6xl gap-7 lg:grid-cols-12 lg:items-start lg:gap-8">
+          {/* 1. Landing Hero (Mobile #1, Desktop left top) */}
           <div className="ordo-fade-in order-1 lg:col-span-7 min-w-0">
-            <p className="text-xs font-semibold tracking-wide uppercase text-[var(--accent-text)]">
-              One Workspace. Complete Control.
-            </p>
-            <h1 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight leading-[1.15] text-[var(--ink)]">
-              Run your office ledger, leads, and invoices from one calm screen.
+            <h1 className="font-display text-4xl sm:text-[46px] font-bold tracking-tight leading-[1.08] text-white">
+              One Workspace.{' '}
+              <span className="ordo-gradient-text">Complete Control.</span>
             </h1>
-            <p className="mt-2.5 text-sm sm:text-base text-[var(--ink-muted)] max-w-xl">
-              Built for growing teams that want crisp numbers, clear ownership, and faster billing.
+            <p className="mt-3.5 text-base sm:text-lg text-[#B4B8D9] max-w-xl">
+              A smarter way to manage your business.
             </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleGetStarted}
+                className="ordo-gradient-bg inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white shadow-[0_0_28px_rgba(139,61,255,0.42)] hover:shadow-[0_0_34px_rgba(56,213,255,0.5)] transition-all whitespace-nowrap"
+              >
+                <span>Get Started with ORDO</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
-          {/* 2. Sign-in / Sign-up / Forgot Password Card (Mobile #2 immediately after headline, Desktop right column) */}
+          {/* 2. Sign-in / Create account / Forgot password Card (Mobile #2, Desktop right column) */}
           <div className="ordo-fade-in-delay-1 order-2 lg:col-span-5 lg:row-span-3 min-w-0">
-            <div className="flex items-end gap-1 px-1">
-              <div className="rounded-t-md border border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] -mb-px z-10">
-                {mode === 'signin'
-                  ? 'Sign in to workspace'
-                  : mode === 'signup'
-                  ? 'Open a new account'
-                  : 'Reset password'}
-              </div>
-            </div>
-
-            <div className="rounded-b-lg rounded-tr-lg border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7 shadow-xl shadow-black/5 dark:shadow-black/35">
+            <div className="rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 p-5 sm:p-7 shadow-[0_24px_60px_rgba(0,0,0,0.48)] backdrop-blur-sm">
               {mode !== 'forgot' ? (
-                <div className="flex items-end gap-1 border-b border-[var(--border)]">
+                <div className="grid grid-cols-2 gap-1.5 rounded-full border border-[#2A2F6B] bg-[#0B0E2B] p-1">
                   <button
                     type="button"
                     onClick={() => switchMode('signin')}
-                    className={`flex-1 rounded-t-md border px-3 py-2 text-xs font-medium transition-colors -mb-px ${
+                    className={`rounded-full px-3 py-2 text-xs font-semibold transition-all ${
                       mode === 'signin'
-                        ? 'border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] text-[var(--ink)]'
-                        : 'border-transparent bg-[var(--surface-sunken)]/65 text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                        ? 'ordo-gradient-bg text-white shadow-[0_0_16px_rgba(59,130,246,0.35)]'
+                        : 'text-[#B4B8D9] hover:text-white'
                     }`}
                   >
                     Sign in
@@ -204,10 +205,10 @@ export function AuthScreen({
                   <button
                     type="button"
                     onClick={() => switchMode('signup')}
-                    className={`flex-1 rounded-t-md border px-3 py-2 text-xs font-medium transition-colors -mb-px ${
+                    className={`rounded-full px-3 py-2 text-xs font-semibold transition-all ${
                       mode === 'signup'
-                        ? 'border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] text-[var(--ink)]'
-                        : 'border-transparent bg-[var(--surface-sunken)]/65 text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                        ? 'ordo-gradient-bg text-white shadow-[0_0_16px_rgba(59,130,246,0.35)]'
+                        : 'text-[#B4B8D9] hover:text-white'
                     }`}
                   >
                     Create account
@@ -217,7 +218,7 @@ export function AuthScreen({
                 <button
                   type="button"
                   onClick={() => switchMode('signin')}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B4B8D9] hover:text-white"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Back to sign in</span>
@@ -230,6 +231,7 @@ export function AuthScreen({
                     Email address
                   </label>
                   <input
+                    ref={emailInputRef}
                     id="auth-email"
                     type="email"
                     required
@@ -243,14 +245,14 @@ export function AuthScreen({
                 {mode !== 'forgot' && (
                   <div>
                     <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <label className="text-xs font-medium text-[var(--ink-muted)]" htmlFor="auth-password">
+                      <label className="text-xs font-medium text-[#B4B8D9]" htmlFor="auth-password">
                         Password
                       </label>
                       {mode === 'signin' && (
                         <button
                           type="button"
                           onClick={() => switchMode('forgot')}
-                          className="text-xs font-medium text-[var(--accent-text)] hover:underline whitespace-nowrap"
+                          className="text-xs font-medium text-[#38D5FF] hover:underline whitespace-nowrap"
                         >
                           Forgot password?
                         </button>
@@ -270,12 +272,12 @@ export function AuthScreen({
                 )}
 
                 {error && (
-                  <p className="rounded-md border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-200">
+                  <p className="rounded-[10px] border border-rose-500/40 bg-rose-500/12 px-3 py-2 text-xs text-rose-200">
                     {error}
                   </p>
                 )}
                 {notice && (
-                  <p className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-200">
+                  <p className="rounded-[10px] border border-[#38D5FF]/40 bg-[#3B82F6]/15 px-3 py-2 text-xs text-[#D7F4FF]">
                     {notice}
                   </p>
                 )}
@@ -293,10 +295,10 @@ export function AuthScreen({
 
               {mode !== 'forgot' && (
                 <>
-                  <div className="my-5 flex items-center gap-3 text-xs text-[var(--ink-muted)]">
-                    <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+                  <div className="my-5 flex items-center gap-3 text-xs text-[#B4B8D9]">
+                    <div className="h-px flex-1 bg-[#2A2F6B]" />
                     <span>or</span>
-                    <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+                    <div className="h-px flex-1 bg-[#2A2F6B]" />
                   </div>
 
                   <button
@@ -309,7 +311,7 @@ export function AuthScreen({
                 </>
               )}
 
-              <p className="mt-5 text-[11px] leading-relaxed text-[var(--ink-muted)] text-center">
+              <p className="mt-5 text-[11px] leading-relaxed text-[#B4B8D9] text-center">
                 Private multi-tenant workspace · Your business records stay strictly isolated.
               </p>
             </div>
@@ -320,13 +322,13 @@ export function AuthScreen({
             {FEATURE_CARDS.map(({ title, detail, Icon }) => (
               <div
                 key={title}
-                className="rounded-md border border-[var(--border)] bg-[var(--surface)]/90 p-3.5 transition-colors hover:border-[var(--accent)]/60"
+                className="rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/90 p-3.5 transition-colors hover:border-[#38D5FF]/70"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#2A2F6B] bg-[#0B0E2B] text-[#38D5FF]">
                   <Icon className="h-4 w-4" />
                 </div>
-                <h2 className="mt-2.5 text-sm font-semibold text-[var(--ink)]">{title}</h2>
-                <p className="mt-0.5 text-xs leading-snug text-[var(--ink-muted)]">{detail}</p>
+                <h2 className="mt-2.5 text-sm font-bold text-white">{title}</h2>
+                <p className="mt-0.5 text-xs leading-snug text-[#B4B8D9]">{detail}</p>
               </div>
             ))}
           </div>
@@ -334,68 +336,74 @@ export function AuthScreen({
           {/* 4. Dashboard Preview with Sample Data Label (Mobile #4, Desktop left bottom) */}
           <section
             aria-label="Sample dashboard preview"
-            className="ordo-fade-in-delay-2 order-4 lg:col-span-7 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)]/95 overflow-hidden"
+            className="ordo-fade-in-delay-2 order-4 lg:col-span-7 min-w-0 rounded-[14px] border border-[#2A2F6B] bg-[#11143A]/95 overflow-hidden"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-sunken)]/75 px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2A2F6B] bg-[#0B0E2B]/80 px-4 py-2.5">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-semibold text-[var(--ink)]">
-                  Workspace preview
+                <span className="text-xs font-bold text-white">
+                  Business overview preview
                 </span>
-                <span className="text-[11px] text-[var(--ink-muted)] hidden sm:inline">
+                <span className="text-[11px] text-[#B4B8D9] hidden sm:inline">
                   · Collections &amp; pipeline
                 </span>
               </div>
-              <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
+              <span className="rounded-full border border-[#38D5FF]/40 bg-[#3B82F6]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#38D5FF] whitespace-nowrap">
                 Sample data — preview only
               </span>
             </div>
 
-            <div className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
+            <div className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-y-0 sm:divide-x divide-[#2A2F6B]/70 border-b border-[#2A2F6B]/70">
               <div className="px-4 py-3">
-                <p className="text-[11px] text-[var(--ink-muted)]">Collected (6 mo)</p>
-                <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[var(--ink)]">
+                <p className="text-[11px] text-[#B4B8D9]">Collected (6 mo)</p>
+                <p className="mt-0.5 font-display text-base font-bold tabular-nums text-white">
                   ₹13,16,000
                 </p>
               </div>
               <div className="px-4 py-3">
-                <p className="text-[11px] text-[var(--ink-muted)]">Waiting payment</p>
-                <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                <p className="text-[11px] text-[#B4B8D9]">Waiting payment</p>
+                <p className="mt-0.5 font-display text-base font-bold tabular-nums text-amber-300">
                   ₹2,09,000
                 </p>
               </div>
               <div className="px-4 py-3">
-                <p className="text-[11px] text-[var(--ink-muted)]">Active pipeline</p>
-                <p className="mt-0.5 font-mono text-base font-semibold tabular-nums text-[var(--accent-text)]">
+                <p className="text-[11px] text-[#B4B8D9]">Active pipeline</p>
+                <p className="mt-0.5 font-display text-base font-bold tabular-nums text-[#38D5FF]">
                   32 leads · ₹10.6L
                 </p>
               </div>
             </div>
 
             <div className="grid gap-5 p-4 sm:grid-cols-5">
-              {/* Bar Chart */}
               <div className="sm:col-span-3 min-w-0">
-                <p className="text-xs font-medium text-[var(--ink-muted)] mb-2">
-                  Monthly collections vs waiting
+                <p className="text-xs font-medium text-[#B4B8D9] mb-2">
+                  Monthly collections trend
                 </p>
                 <div className="h-44 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
+                    <AreaChart
                       data={SAMPLE_REVENUE_SERIES}
-                      margin={{ top: 6, right: 4, left: -12, bottom: 0 }}
+                      margin={{ top: 6, right: 6, left: -12, bottom: 0 }}
                     >
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="var(--border-subtle)"
-                        vertical={false}
-                      />
+                      <defs>
+                        <linearGradient id="ordo-preview-stroke" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0%" stopColor="#8B3DFF" />
+                          <stop offset="50%" stopColor="#3B82F6" />
+                          <stop offset="100%" stopColor="#38D5FF" />
+                        </linearGradient>
+                        <linearGradient id="ordo-preview-fill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.42" />
+                          <stop offset="100%" stopColor="#8B3DFF" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#2A2F6B" vertical={false} opacity={0.6} />
                       <XAxis
                         dataKey="month"
-                        tick={{ fontSize: 11, fill: 'var(--ink-muted)' }}
-                        axisLine={{ stroke: 'var(--border)' }}
+                        tick={{ fontSize: 11, fill: '#B4B8D9' }}
+                        axisLine={{ stroke: '#2A2F6B' }}
                         tickLine={false}
                       />
                       <YAxis
-                        tick={{ fontSize: 10, fill: 'var(--ink-muted)' }}
+                        tick={{ fontSize: 10, fill: '#B4B8D9' }}
                         axisLine={false}
                         tickLine={false}
                         tickFormatter={(v) => `₹${Math.round(Number(v) / 1000)}k`}
@@ -403,37 +411,42 @@ export function AuthScreen({
                       <Tooltip
                         formatter={(val) => formatINR(Number(val))}
                         contentStyle={{
-                          backgroundColor: 'var(--surface)',
-                          borderColor: 'var(--border)',
-                          borderRadius: '6px',
+                          backgroundColor: '#11143A',
+                          borderColor: '#2A2F6B',
+                          borderRadius: '10px',
                           fontSize: '12px',
-                          color: 'var(--ink)',
+                          color: '#FFFFFF',
                         }}
                       />
-                      <Bar dataKey="collected" name="Collected" fill="#10B981" radius={[3, 3, 0, 0]} />
-                      <Bar dataKey="waiting" name="Waiting" fill="#F59E0B" radius={[3, 3, 0, 0]} />
-                    </BarChart>
+                      <Area
+                        type="monotone"
+                        dataKey="collected"
+                        name="Collected"
+                        stroke="url(#ordo-preview-stroke)"
+                        strokeWidth={2.5}
+                        fill="url(#ordo-preview-fill)"
+                      />
+                    </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
-              {/* Sales Pipeline */}
               <div className="sm:col-span-2 min-w-0 flex flex-col justify-between">
-                <p className="text-xs font-medium text-[var(--ink-muted)] mb-2">
+                <p className="text-xs font-medium text-[#B4B8D9] mb-2">
                   Sales pipeline
                 </p>
                 <div className="space-y-3">
                   {SAMPLE_PIPELINE.map((row) => (
                     <div key={row.stage}>
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-[var(--ink)] truncate">
+                        <span className="font-medium text-white truncate">
                           {row.stage}
                         </span>
-                        <span className="font-mono text-[11px] tabular-nums text-[var(--ink-muted)] whitespace-nowrap">
+                        <span className="font-mono text-[11px] tabular-nums text-[#B4B8D9] whitespace-nowrap">
                           {row.count} · {row.value}
                         </span>
                       </div>
-                      <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-sunken)]">
+                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#0B0E2B]">
                         <div
                           className={`h-full rounded-full ${row.color}`}
                           style={{ width: `${row.pct}%` }}
@@ -442,7 +455,7 @@ export function AuthScreen({
                     </div>
                   ))}
                 </div>
-                <p className="mt-3 text-[11px] text-[var(--ink-muted)]">
+                <p className="mt-3 text-[11px] text-[#B4B8D9]">
                   Real accounts always start blank — zero fake records.
                 </p>
               </div>
@@ -451,20 +464,20 @@ export function AuthScreen({
         </div>
       </main>
 
-      <footer className="relative z-10 border-t border-[var(--border)] py-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 text-xs text-[var(--ink-muted)]">
-          <span>Ordo — One Workspace. Complete Control.</span>
+      <footer className="relative z-10 border-t border-[#2A2F6B]/70 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 text-xs text-[#B4B8D9]">
+          <span>ORDO by LUMORA — One Workspace. Complete Control.</span>
           <nav aria-label="Legal and support" className="flex flex-wrap items-center gap-4">
-            <button type="button" onClick={() => onOpenLegal('privacy')} className="hover:text-[var(--ink)] hover:underline">
+            <button type="button" onClick={() => onOpenLegal('privacy')} className="hover:text-white hover:underline">
               Privacy
             </button>
-            <button type="button" onClick={() => onOpenLegal('terms')} className="hover:text-[var(--ink)] hover:underline">
+            <button type="button" onClick={() => onOpenLegal('terms')} className="hover:text-white hover:underline">
               Terms
             </button>
-            <button type="button" onClick={() => onOpenLegal('refund')} className="hover:text-[var(--ink)] hover:underline">
+            <button type="button" onClick={() => onOpenLegal('refund')} className="hover:text-white hover:underline">
               Refund
             </button>
-            <button type="button" onClick={() => onOpenLegal('contact')} className="hover:text-[var(--ink)] hover:underline">
+            <button type="button" onClick={() => onOpenLegal('contact')} className="hover:text-white hover:underline">
               Contact
             </button>
           </nav>
@@ -475,13 +488,9 @@ export function AuthScreen({
 }
 
 export function ResetPasswordScreen({
-  darkMode,
-  onToggleDark,
   hasRecoverySession,
   onDone,
 }: {
-  darkMode: boolean;
-  onToggleDark: () => void;
   hasRecoverySession: boolean;
   onDone: () => void;
 }) {
@@ -518,23 +527,16 @@ export function ResetPasswordScreen({
   };
 
   return (
-    <div className="ledger-canvas auth-glow-backdrop min-h-screen flex flex-col text-[var(--ink)]">
-      <header className="relative z-10 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="ledger-canvas min-h-screen flex flex-col text-white">
+      <CosmicGlowCurves />
+      <header className="relative z-10 border-b border-[#2A2F6B]/70 bg-[#05061A]/75 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
           <OrdoLogo size="md" />
-          <button
-            type="button"
-            onClick={onToggleDark}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)]"
-            aria-label="Toggle light or dark mode"
-          >
-            {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-          </button>
         </div>
       </header>
 
       <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">
-        <div className="ordo-fade-in w-full max-w-md rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 space-y-5">
+        <div className="ordo-fade-in w-full max-w-md rounded-[14px] border border-[#2A2F6B] bg-[#11143A] p-6 sm:p-8 space-y-5 shadow-2xl">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-sunken)] text-[var(--accent-text)]">
               <KeyRound className="h-5 w-5" />
@@ -714,26 +716,21 @@ export function OnboardingScreen({
   };
 
   return (
-    <div className="ledger-canvas auth-glow-backdrop min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div className="ledger-canvas min-h-screen flex items-center justify-center p-4 sm:p-6">
+      <CosmicGlowCurves />
       <div className="relative z-10 w-full max-w-xl">
         <div className="mb-4 flex items-center justify-between px-1">
           <OrdoLogo size="md" />
           <button
             type="button"
             onClick={onSignOut}
-            className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] hover:underline whitespace-nowrap"
+            className="text-xs font-medium text-[#B4B8D9] hover:text-white hover:underline whitespace-nowrap"
           >
             Sign out
           </button>
         </div>
 
-        <div className="flex items-end gap-1 px-1">
-          <div className="rounded-t-md border border-[var(--border)] border-b-[var(--surface)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] -mb-px z-10">
-            First-time setup
-          </div>
-        </div>
-
-        <div className="ordo-fade-in rounded-b-lg rounded-tr-lg border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7">
+        <div className="ordo-fade-in rounded-[14px] border border-[#2A2F6B] bg-[#11143A] p-6 sm:p-7 shadow-2xl">
           <div>
             <h1 className="font-display text-xl font-bold text-[var(--ink)]">
               Set up your business folder
